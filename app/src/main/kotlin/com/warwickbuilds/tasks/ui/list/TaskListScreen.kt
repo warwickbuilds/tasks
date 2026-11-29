@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +47,9 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -60,7 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextDecoration
@@ -147,6 +153,7 @@ fun TaskListScreen(
     fun deleteWithUndo(task: Task) {
         scope.launch {
             val removed = repo.delete(task.id) ?: return@launch
+            snackbar.currentSnackbarData?.dismiss()
             val result = snackbar.showSnackbar("Task deleted", actionLabel = "Undo", duration = SnackbarDuration.Short)
             if (result == SnackbarResult.ActionPerformed) repo.restore(removed)
         }
@@ -162,6 +169,21 @@ fun TaskListScreen(
                     if (task.pinned) repo.setPinned(task.id, true)
                 }
             }
+        }
+    }
+
+    /** Swipe right: adds the task to Today, or takes it out if it's already tagged Today. */
+    fun toggleTodayWithUndo(task: Task) {
+        val adding = StarterTags.TODAY_ID !in task.tagIds
+        runWrite { repo.setTag(task.id, StarterTags.TODAY_ID, adding) }
+        scope.launch {
+            snackbar.currentSnackbarData?.dismiss()
+            val result = snackbar.showSnackbar(
+                if (adding) "Added to Today" else "Removed from Today",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short,
+            )
+            if (result == SnackbarResult.ActionPerformed) repo.setTag(task.id, StarterTags.TODAY_ID, !adding)
         }
     }
 
@@ -217,6 +239,8 @@ fun TaskListScreen(
                         onLongPress = { menuTask = it },
                         onToggleCheck = { task, line -> runWrite { repo.toggleCheck(task.id, line) } },
                         onDeleteDone = { confirmDeleteDone = true },
+                        onSwipeToday = { toggleTodayWithUndo(it) },
+                        onSwipeDelete = { deleteWithUndo(it) },
                     )
                 }
             }
@@ -410,6 +434,8 @@ private fun GroupPage(
     onLongPress: (Task) -> Unit,
     onToggleCheck: (Task, Int) -> Unit,
     onDeleteDone: () -> Unit,
+    onSwipeToday: (Task) -> Unit,
+    onSwipeDelete: (Task) -> Unit,
 ) {
     val content = remember(tasks, group, today) { Grouping.content(tasks, group, today) }
     var showDone by rememberSaveable(group.key) { mutableStateOf(false) }
@@ -430,7 +456,9 @@ private fun GroupPage(
             }
         }
         items(rest, key = { it.id }) { task ->
-            TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress)
+            SwipeableTask(task, onSwipeToday, onSwipeDelete) {
+                TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress)
+            }
         }
         if (content.done.isNotEmpty()) {
             item(key = "done-header") {
@@ -448,10 +476,89 @@ private fun GroupPage(
             }
             if (showDone) {
                 items(content.done, key = { "done-${it.id}" }) { task ->
-                    TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress)
+                    SwipeableTask(task, onSwipeToday, onSwipeDelete) {
+                        TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress)
+                    }
                 }
             }
         }
+    }
+}
+
+/**
+ * Swipe right to add a task to Today (or take it out), swipe left to delete it.
+ * Both leave an Undo on the snackbar. Done tasks can only be swiped left.
+ */
+@Composable
+private fun SwipeableTask(
+    task: Task,
+    onSwipeToday: (Task) -> Unit,
+    onSwipeDelete: (Task) -> Unit,
+    content: @Composable () -> Unit,
+) {
+    val inToday = StarterTags.TODAY_ID in task.tagIds
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { value ->
+            when (value) {
+                SwipeToDismissBoxValue.StartToEnd -> {
+                    onSwipeToday(task)
+                    false // the row springs back; only its tags change
+                }
+                SwipeToDismissBoxValue.EndToStart -> {
+                    onSwipeDelete(task)
+                    true
+                }
+                SwipeToDismissBoxValue.Settled -> true
+            }
+        },
+        positionalThreshold = { distance -> distance * 0.35f },
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = !task.isDone,
+        backgroundContent = {
+            val colors = MaterialTheme.colorScheme
+            val toToday = state.dismissDirection == SwipeToDismissBoxValue.StartToEnd
+            val toDelete = state.dismissDirection == SwipeToDismissBoxValue.EndToStart
+            val container = when {
+                toToday -> colors.primaryContainer
+                toDelete -> colors.errorContainer
+                else -> colors.background
+            }
+            val onContainer = if (toDelete) colors.onErrorContainer else colors.onPrimaryContainer
+            Row(
+                Modifier
+                    .fillMaxSize()
+                    .background(container, RoundedCornerShape(16.dp))
+                    .padding(horizontal = 20.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = if (toDelete) Arrangement.End else Arrangement.Start,
+            ) {
+                if (toToday) {
+                    Icon(Icons.Default.Today, contentDescription = null, tint = onContainer)
+                    Spacer(Modifier.width(10.dp))
+                    Text(if (inToday) "Remove from Today" else "Add to Today", style = MaterialTheme.typography.labelLarge, color = onContainer)
+                } else if (toDelete) {
+                    Text("Delete", style = MaterialTheme.typography.labelLarge, color = onContainer)
+                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Default.DeleteOutline, contentDescription = null, tint = onContainer)
+                }
+            }
+        },
+    ) {
+        Box(
+            Modifier
+                .background(MaterialTheme.colorScheme.background)
+                .semantics {
+                    // Screen readers get the swipe actions from the actions menu.
+                    customActions = listOfNotNull(
+                        if (!task.isDone) {
+                            CustomAccessibilityAction(if (inToday) "Remove from Today" else "Add to Today") { onSwipeToday(task); true }
+                        } else null,
+                        CustomAccessibilityAction("Delete") { onSwipeDelete(task); true },
+                    )
+                },
+        ) { content() }
     }
 }
 
