@@ -137,6 +137,7 @@ fun TaskListScreen(
     var menuTask by remember { mutableStateOf<Task?>(null) }
     var tagsForTask by remember { mutableStateOf<Task?>(null) }
     var confirmClearToday by remember { mutableStateOf(false) }
+    var confirmDeleteDone by remember { mutableStateOf(false) }
     var addingTag by remember { mutableStateOf(false) }
 
     fun runWrite(block: suspend () -> Unit) {
@@ -215,7 +216,7 @@ fun TaskListScreen(
                         onToggleDone = { completeWithUndo(it) },
                         onLongPress = { menuTask = it },
                         onToggleCheck = { task, line -> runWrite { repo.toggleCheck(task.id, line) } },
-                        onDeleteDone = { runWrite { repo.deleteDone() } },
+                        onDeleteDone = { confirmDeleteDone = true },
                     )
                 }
             }
@@ -266,6 +267,19 @@ fun TaskListScreen(
                 runWrite { repo.clearToday() }
             },
             onDismiss = { confirmClearToday = false },
+        )
+    }
+
+    if (confirmDeleteDone) {
+        ConfirmDialog(
+            title = "Delete done tasks?",
+            text = "This deletes every finished task, in every group, for good. Export a backup first if you might want them back.",
+            confirm = "Delete",
+            onConfirm = {
+                confirmDeleteDone = false
+                runWrite { repo.deleteDone() }
+            },
+            onDismiss = { confirmDeleteDone = false },
         )
     }
 
