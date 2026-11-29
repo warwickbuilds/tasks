@@ -28,7 +28,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.itemsIndexed
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -88,7 +87,7 @@ class TaskWidget : GlanceAppWidget() {
 
     companion object {
         suspend fun refresh(context: Context) {
-            TaskWidget().updateAll(context)
+            Widgets.update(context, TaskWidgetReceiver::class.java, TaskWidget())
         }
 
         /** Opens the "choose a task" screen for widget [appWidgetId]. */

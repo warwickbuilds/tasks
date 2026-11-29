@@ -26,7 +26,6 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.lazy.LazyColumn
 import androidx.glance.appwidget.lazy.items
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
@@ -77,7 +76,7 @@ class TodayWidget : GlanceAppWidget() {
 
     companion object {
         suspend fun refresh(context: Context) {
-            TodayWidget().updateAll(context)
+            Widgets.update(context, TodayWidgetReceiver::class.java, TodayWidget())
         }
     }
 }
@@ -134,32 +133,33 @@ private fun Content(context: Context, tasks: List<Task>) {
 
 @Composable
 private fun TaskLine(context: Context, task: Task, today: LocalDate) {
-    Row(GlanceModifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    // One tight line per task: no tag or "Pinned" label underneath. Only an overdue date shows, at the end.
+    val overdue = task.dueDate?.let { DueLabels.label(it, today) }?.takeIf { it.tone == DueTone.Overdue }
+    Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CheckBox(
             checked = false,
             onCheckedChange = actionRunCallback<CompleteTaskAction>(actionParametersOf(CompleteTaskAction.TaskId to task.id)),
             modifier = GlanceModifier.semantics { contentDescription = "Complete ${task.title}" },
         )
-        Column(
+        Row(
             GlanceModifier
                 .defaultWeight()
-                .padding(vertical = 6.dp)
+                .padding(vertical = 2.dp)
                 .clickable(actionStartActivity(MainActivity.openTaskIntent(context, task.id))),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 task.title,
-                maxLines = 2,
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface),
+                maxLines = 1,
+                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface),
+                modifier = GlanceModifier.defaultWeight(),
             )
-            val due = task.dueDate?.let { DueLabels.label(it, today) }
-            val note = listOfNotNull(if (task.pinned) "Pinned" else null, due?.text).joinToString(" · ")
-            if (note.isNotEmpty()) {
+            if (overdue != null) {
                 Text(
-                    note,
-                    style = TextStyle(
-                        fontSize = 12.sp,
-                        color = if (due?.tone == DueTone.Overdue) GlanceTheme.colors.error else GlanceTheme.colors.primary,
-                    ),
+                    overdue.text,
+                    maxLines = 1,
+                    style = TextStyle(fontSize = 12.sp, color = GlanceTheme.colors.error),
+                    modifier = GlanceModifier.padding(start = 6.dp),
                 )
             }
         }
