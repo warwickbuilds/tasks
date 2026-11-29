@@ -8,6 +8,8 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,10 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +51,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -305,7 +305,11 @@ fun TaskListScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+/**
+ * Every group on show at once: compact chips that wrap onto as many lines as they need,
+ * so no tag hides off the edge of the screen.
+ */
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 private fun ChipRow(
     groups: List<Group>,
@@ -316,66 +320,69 @@ private fun ChipRow(
     onManageTags: () -> Unit,
     onAddTag: () -> Unit,
 ) {
-    val listState = rememberLazyListState()
-    LaunchedEffect(selected) { if (selected in groups.indices) listState.animateScrollToItem(selected) }
     val byId = tags.associateBy { it.id }
-    LazyRow(
-        state = listState,
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.padding(bottom = 12.dp),
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .animateContentSize()
+            .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
     ) {
-        itemsIndexed(groups, key = { _, g -> g.key }) { index, group ->
-            val label = when (group) {
-                Group.All -> "All"
-                Group.Due -> "Due"
-                is Group.ByTag -> byId[group.tagId]?.name ?: ""
-            }
-            var menu by remember { mutableStateOf(false) }
-            Box {
-                GroupChip(
-                    label = label,
-                    selected = index == selected,
-                    onClick = { onSelect(index) },
-                    onLongClick = if (group is Group.ByTag) ({ menu = true }) else null,
-                )
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    if (group is Group.ByTag && group.tagId == StarterTags.TODAY_ID) {
-                        DropdownMenuItem(text = { Text("Clear Today") }, onClick = {
+        groups.forEachIndexed { index, group ->
+            key(group.key) {
+                val label = when (group) {
+                    Group.All -> "All"
+                    Group.Due -> "Due"
+                    is Group.ByTag -> byId[group.tagId]?.name ?: ""
+                }
+                var menu by remember { mutableStateOf(false) }
+                Box {
+                    GroupChip(
+                        label = label,
+                        selected = index == selected,
+                        onClick = { onSelect(index) },
+                        onLongClick = if (group is Group.ByTag) ({ menu = true }) else null,
+                    )
+                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                        if (group is Group.ByTag && group.tagId == StarterTags.TODAY_ID) {
+                            DropdownMenuItem(text = { Text("Clear Today") }, onClick = {
+                                menu = false
+                                onClearToday()
+                            })
+                        }
+                        DropdownMenuItem(text = { Text("Edit tags") }, onClick = {
                             menu = false
-                            onClearToday()
+                            onManageTags()
                         })
                     }
-                    DropdownMenuItem(text = { Text("Edit tags") }, onClick = {
-                        menu = false
-                        onManageTags()
-                    })
                 }
             }
         }
-        item(key = "add-tag") {
-            Box(
-                Modifier
-                    .height(36.dp)
-                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
-                    .combinedClickable(onClickLabel = "Add a tag", onClick = onAddTag)
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Default.Add, contentDescription = "Add a tag", modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+        Box(
+            Modifier
+                .height(CHIP_HEIGHT)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+                .combinedClickable(onClickLabel = "Add a tag", onClick = onAddTag)
+                .padding(horizontal = 10.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Add, contentDescription = "Add a tag", modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
+
+/** Compact chips so the whole set usually fits on two or three short lines. */
+private val CHIP_HEIGHT = 32.dp
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun GroupChip(label: String, selected: Boolean, onClick: () -> Unit, onLongClick: (() -> Unit)?) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     Box(
         Modifier
-            .height(36.dp)
+            .height(CHIP_HEIGHT)
             .background(if (selected) colors.primary else colors.surfaceContainerLowest, shape)
             .then(if (selected) Modifier else Modifier.border(1.dp, colors.outlineVariant, shape))
             .combinedClickable(
@@ -385,7 +392,7 @@ private fun GroupChip(label: String, selected: Boolean, onClick: () -> Unit, onL
                 onLongClick = onLongClick,
             )
             .semantics { this.selected = selected }
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = if (selected) colors.onPrimary else colors.onSurfaceVariant)

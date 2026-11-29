@@ -214,12 +214,13 @@ No Google Play services, Firebase or proprietary libraries, so the same build wo
 
 ## Status
 
-Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
+Version **0.3.1** in progress (0.2.0 is the latest release on GitHub). Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 | Area | State |
 | --- | --- |
 | Tasks: add, edit, delete with Undo, Markdown descriptions, due dates, pin | Done (PR #1) |
 | Tags and groups: chips, swipe between groups, `#tag` quick add, Clear Today | Done (PR #1) |
+| Group chips wrap so every tag is visible at once | Done (PR #6) |
 | Today widget with tick-to-complete and quick add | Done (PR #1) |
 | Task widget showing one task's full description | Done (PR #2) |
 | JSON export and import | Done (PR #1) |
@@ -232,7 +233,7 @@ Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `
 
 | Area | What works |
 | --- | --- |
-| Task list | Chip row (All, Due, Today, your tags, **+** to add a tag); swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick to complete with Undo; delete with Undo |
+| Task list | Compact group chips (All, Due, Today, your tags, **+** to add a tag) that wrap onto extra lines so every tag is visible at once, no sideways scrolling; swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick to complete with Undo; delete with Undo |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
 | Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete |
 | Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags, discard check |
@@ -254,6 +255,7 @@ Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `
 
 | Version | Date | PR | Changes |
 | --- | --- | --- | --- |
+| 0.3.1 | 2026-11-29 | #6 | Group chips wrap onto extra lines instead of scrolling sideways, and are a little more compact, so every tag shows at a glance |
 | 0.2.0 (docs) | 2026-11-29 | #3 | Docs and repo polish, in line with the Cards and Calories and Steps repos: banner, more badges, highlights, privacy comparison and "check it yourself", FAQ, tech stack, status table, screens and folder layout, security table, services, fuller release steps with the certificate fingerprint; new SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, bug and feature issue forms and a PR template; more key file types in `.gitignore`. One small app change (ships in the next release): **Delete done** now asks before deleting every finished task. |
 | 0.2.0 | 2026-11-29 | #2 | Editor's top bar no longer sits under the status bar (and its toolbar stays above the gesture bar); new **Task** widget showing one task's full description, chosen when added (pinned task by default), with tickable checklists |
 | 0.1.0 | 2026-11-27 | #1 | First version: tasks, Markdown descriptions, due dates, pin, tags and groups, `#tag` quick add, Today widget, JSON backup, manual update check, About |
@@ -459,6 +461,7 @@ To try a PR without building: open its CI run under **Actions** and download **t
 - A bottom-sheet task menu with quick actions (Add to Today, Due date, Pin, Tags, Delete) in place of the long-press dialog
 - Due dates in quick add: `tomorrow`, `fri` or `28 nov` typed in a title set the due date, like `#tags` do
 - Search
+- If the tag list grows long enough that the wrapped chips take too much room, collapse them to one line with a **More** chip that opens the full set
 - Reminder notification on the due date (optional, per task)
 - Share to Tasks: share text or a link from any app to make a task
 - App shortcuts on the launcher icon (New task, Today)
