@@ -35,7 +35,7 @@
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
 
-**Tasks is a deliberately simple, open-source to-do list for Android.** A task is a title, an optional Markdown description and an optional due date. Tags like **Today**, **Movies to watch** and **Books to read** group them, one tap or swipe switches between groups, and home-screen widgets show what's on for today or keep one task's notes in view.
+**Tasks is a deliberately simple, open-source to-do list for Android.** A task is a title, an optional Markdown description and an optional due date. Tags like **Today**, **Movies to watch** and **Books to read** group them, one tap switches between groups, and home-screen widgets show what's on for today or keep one task's notes in view.
 
 Everything stays on your phone: no account, no login, no cloud, no ads, no analytics. The only network request Tasks can ever make is checking GitHub Releases when you tap **Settings → Check for updates**. Free and open source under the [MIT License](LICENSE), so anyone can check every claim on this page.
 
@@ -55,8 +55,9 @@ Everything stays on your phone: no account, no login, no cloud, no ads, no analy
 
 | | |
 | --- | --- |
+| 👉 **Swipe to sort your day** | Swipe right to put a task in Today, left to delete it, both with Undo. Tap the tick box when it's done. |
 | ✅ **Just tasks** | A title, an optional Markdown description and an optional due date. No projects, priorities, streaks or productivity scores. |
-| 🏷️ **Tags as groups** | **All**, **Due**, **Today**, then your own tags as chips. Tap or swipe sideways to switch. No counts or badges, just the list. |
+| 🏷️ **Tags as groups** | **All**, **Due**, **Today**, then your own tags as chips. Tap to switch. No counts or badges, just the list. |
 | ⚡ **Tag as you type** | `#books Dune` adds "Dune" tagged Books to read. New tags are made for you. |
 | 📌 **Pin one task** | It sits on top with its description, and a widget can keep it on your home screen. |
 | ☑️ **Tick lists inside tasks** | `- [ ]` checklists tick straight from the task, the pinned card and the Task widget. |
@@ -108,7 +109,8 @@ On the phone: **Settings → Apps → Tasks → Mobile data & Wi-Fi** shows no b
 ## What it does
 
 - **Tasks, nothing else.** A title, plus an optional description in Markdown (headings, bold and italic, lists, checklists, links, code) and an optional due date shown as a quiet label.
-- **Tags as groups.** Chips across the top: **All**, **Due**, **Today**, then your tags. Tap a chip or swipe sideways to switch. No counts, badges or summaries, just the list.
+- **Tags as groups.** Chips across the top: **All**, **Due**, **Today**, then your tags. Tap a chip to switch (swiping sideways still works on the pinned card or an empty part of the list). No counts, badges or summaries, just the list.
+- **Swipe a task.** Swipe right to add it to **Today** (or take it out again), swipe left to delete it, both with Undo. Tap the round tick box to mark it done.
 - **Tag as you type.** `#books Dune` adds "Dune" tagged Books to read. Unknown tags are created for you. Adding a task while you're in a tag gives it that tag.
 - **Today.** Tasks tagged Today, plus anything due today or overdue. Long-press the Today chip to **Clear Today** for a fresh start.
 - **Pin one task.** It sits at the top of every group it belongs to, with its description, and first on the Today widget.
@@ -134,7 +136,7 @@ Builds from pull requests are signed with a debug key and can't be installed ove
 
 1. Tap **New task**, type a title and press Enter. Keep typing to add more. Add `#today` or `#books` to tag as you go.
 2. Tap **Add details** (or tap a task, then the pencil) for the full editor: description with a Write/Preview toggle and a formatting toolbar, due date, pin and tags.
-3. Long-press a task to pin it, change its tags or delete it.
+3. Swipe a task right to put it in Today, or left to delete it. Tap its tick box when it's done. Long-press it to pin it or change its tags.
 4. Long-press your home screen, choose **Widgets → Tasks → Today** (or **Task** for one task's notes), and drop it where you like. The Task widget asks which task to show; long-press it later to change (Android 12+).
 5. Go to **Settings → Export tasks** now and then, and keep the file somewhere safe.
 
@@ -214,7 +216,7 @@ No Google Play services, Firebase or proprietary libraries, so the same build wo
 
 ## Status
 
-Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
+Version **0.3.0** (swipe gestures; not released yet), with 0.2.0 on GitHub Releases. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 | Area | State |
 | --- | --- |
@@ -225,6 +227,7 @@ Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `
 | JSON export and import | Done (PR #1) |
 | Manual update check and About | Done (PR #1) |
 | Signed APKs on GitHub Releases | Done (v0.1.0, v0.2.0) |
+| Swipe right to add to Today, swipe left to delete | Done (PR #4) |
 | Open source polish: banner and badges, highlights, privacy comparison, FAQ, security policy, contributing guide, code of conduct, issue forms, PR template | Done (PR #3) |
 | Screenshots in the README | Planned (made-up tasks only) |
 
@@ -232,7 +235,7 @@ Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `
 
 | Area | What works |
 | --- | --- |
-| Task list | Chip row (All, Due, Today, your tags, **+** to add a tag); swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick to complete with Undo; delete with Undo |
+| Task list | Chip row (All, Due, Today, your tags, **+** to add a tag); swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick box to complete with Undo; **swipe right** to add to Today (or remove from Today if it's tagged Today) with Undo; **swipe left** to delete with Undo (done tasks swipe left only; the pinned card doesn't swipe). Screen readers get Add to Today and Delete as actions |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
 | Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete |
 | Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags, discard check |
@@ -254,6 +257,7 @@ Version **0.2.0**, released on GitHub. Everything in phase 1 of the plan, plus `
 
 | Version | Date | PR | Changes |
 | --- | --- | --- | --- |
+| 0.3.0 | 2026-11-29 | #4 | Swipe a task right to add it to Today (or take it out if it's already tagged Today) and left to delete it, each with Undo; the tick box still marks it done. Swipe actions are also screen-reader actions. Includes the **Delete done** confirmation from #3. Swiping on a task row now swipes the task, so switch groups by tapping a chip (swiping sideways still works on the pinned card or empty space). |
 | 0.2.1 | 2026-11-29 | #5 | Fix: the Task widget no longer turns into the Today list after you edit a task (in release builds R8 merged the two widget classes, so a refresh drew Today on both). Today widget rows are one compact line, without the "Pinned" label under them |
 | 0.2.0 (docs) | 2026-11-29 | #3 | Docs and repo polish, in line with the Cards and Calories and Steps repos: banner, more badges, highlights, privacy comparison and "check it yourself", FAQ, tech stack, status table, screens and folder layout, security table, services, fuller release steps with the certificate fingerprint; new SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md, bug and feature issue forms and a PR template; more key file types in `.gitignore`. One small app change (ships in the next release): **Delete done** now asks before deleting every finished task. |
 | 0.2.0 | 2026-11-29 | #2 | Editor's top bar no longer sits under the status bar (and its toolbar stays above the gesture bar); new **Task** widget showing one task's full description, chosen when added (pinned task by default), with tickable checklists |
@@ -456,7 +460,6 @@ To try a PR without building: open its CI run under **Actions** and download **t
 
 ## Future enhancements
 
-- Swipe a task right to complete and left to delete (with Undo), instead of only tick and long-press
 - A bottom-sheet task menu with quick actions (Add to Today, Due date, Pin, Tags, Delete) in place of the long-press dialog
 - Due dates in quick add: `tomorrow`, `fri` or `28 nov` typed in a title set the due date, like `#tags` do
 - Search

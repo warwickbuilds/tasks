@@ -41,6 +41,8 @@ val CalmLight: ColorScheme = lightColorScheme(
     outlineVariant = Color(0xFFD3DAD4),
     error = Color(0xFFA0402F),
     onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFF6DED8),
+    onErrorContainer = Color(0xFF5F1508),
 )
 
 val CalmDark: ColorScheme = darkColorScheme(
@@ -67,6 +69,8 @@ val CalmDark: ColorScheme = darkColorScheme(
     outlineVariant = Color(0xFF3F4943),
     error = Color(0xFFFFB4A8),
     onError = Color(0xFF5F1508),
+    errorContainer = Color(0xFF6B2618),
+    onErrorContainer = Color(0xFFFFDAD3),
 )
 
 private val base = Typography()
