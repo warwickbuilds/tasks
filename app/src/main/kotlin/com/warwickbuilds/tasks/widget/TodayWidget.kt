@@ -38,7 +38,6 @@ import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
 import androidx.glance.layout.size
-import androidx.glance.material3.ColorProviders
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
@@ -52,11 +51,7 @@ import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.StarterTags
 import com.warwickbuilds.tasks.core.Task
 import com.warwickbuilds.tasks.tasksApp
-import com.warwickbuilds.tasks.ui.theme.CalmDark
-import com.warwickbuilds.tasks.ui.theme.CalmLight
 import java.time.LocalDate
-
-private val CalmWidgetColors = ColorProviders(light = CalmLight, dark = CalmDark)
 
 /**
  * The home-screen widget: tasks in Today (tagged, or due today or earlier), with the

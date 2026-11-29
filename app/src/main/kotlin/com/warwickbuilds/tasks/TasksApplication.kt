@@ -4,7 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.warwickbuilds.tasks.data.TaskRepository
 import com.warwickbuilds.tasks.data.TasksDatabase
-import com.warwickbuilds.tasks.widget.TodayWidget
+import com.warwickbuilds.tasks.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -17,7 +17,7 @@ class TasksApplication : Application() {
     val repository: TaskRepository by lazy {
         TaskRepository(
             db = TasksDatabase.build(this),
-            onChange = { TodayWidget.refresh(this) },
+            onChange = { Widgets.refresh(this) },
         )
     }
 
