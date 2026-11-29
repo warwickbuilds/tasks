@@ -36,7 +36,7 @@ Everything stays on your phone: no account, no login, no cloud, no ads, no analy
 - **Today.** Tasks tagged Today, plus anything due today or overdue. Long-press the Today chip to **Clear Today** for a fresh start.
 - **Pin one task.** It sits at the top of every group it belongs to, with its description, and first on the widget.
 - **Tick lists inside tasks.** `- [ ]` checklist items in a description can be ticked straight from the task (and from a pinned task's card).
-- **Home-screen widget.** Your Today list: tick tasks off right there, tap one to open it, or tap **+** to add one to Today.
+- **Home-screen widgets.** **Today** lists your Today tasks: tick them off right there, tap one to open it, or tap **+** to add one to Today. **Task** shows one task with its whole description, checklists you can tick included. When you add it you pick the task, or leave it on **Pinned task** to always show whatever you've pinned.
 - **Backup to a file.** Export everything to a readable JSON file you keep, and import it on any phone.
 - **Calm by default.** Soft sage green Material 3 theme, light and dark. Switch on **Match wallpaper colours** for Material You.
 
@@ -58,7 +58,7 @@ Builds from pull requests are signed with a debug key and can't be installed ove
 1. Tap **New task**, type a title and press Enter. Keep typing to add more. Add `#today` or `#books` to tag as you go.
 2. Tap **Add details** (or tap a task, then the pencil) for the full editor: description with a Write/Preview toggle and a formatting toolbar, due date, pin and tags.
 3. Long-press a task to pin it, change its tags or delete it.
-4. Long-press and hold on your home screen, choose **Widgets → Tasks → Today**, and drop it where you like.
+4. Long-press and hold on your home screen, choose **Widgets → Tasks → Today** (or **Task** for one task's notes), and drop it where you like. The Task widget asks which task to show; long-press it later to change (Android 12+).
 5. Go to **Settings → Export tasks** now and then, and keep the file somewhere safe.
 
 ## Your data and privacy
@@ -76,7 +76,7 @@ The full [Privacy policy](PRIVACY.md) is short, because there's nothing to colle
 
 ### Status
 
-Version **0.1.0**, the first build. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2.
+Version **0.2.0**. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 Built on GitHub Actions; it has not been run on a phone yet. Try the debug APK from a pull request's CI run (Actions → the run → **tasks-debug-apk**).
 
@@ -87,17 +87,18 @@ Built on GitHub Actions; it has not been run on a phone yet. Try the debug APK f
 | Task list | Chip row (All, Due, Today, your tags, **+** to add a tag); swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with Delete done; tap to open, long-press for Pin, Tags and Delete; tick to complete with Undo; delete with Undo |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
 | Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete |
-| Editor | Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags, discard check |
+| Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags, discard check |
 | Tags | Starter set: Today, Movies to watch, Books to read, TV shows, Projects. Add, rename, recolour (8 colours), reorder, delete. Today can't be renamed or deleted |
 | Today | Tagged Today, or open and due today or earlier. Clear Today (long-press its chip) removes the tag from every task |
-| Widget | Glance widget, resizable scrolling list of Today with the pinned task first; tick to complete; tap to open; **+** adds to Today. Refreshes on every change and hourly (so the date rolls over) |
+| Today widget | Glance widget, resizable scrolling list of Today with the pinned task first; tick to complete; tap to open; **+** adds to Today. Refreshes on every change and hourly (so the date rolls over) |
+| Task widget | One task's title and full description, drawn from Markdown as blocks (headings, paragraphs, bullets, numbers, quotes, code, rules; a line is bold, italic or struck through only when all of it is). Checklist items tick right on the widget. Tap to open the task. Picks its task when added: **Pinned task** (default, follows whatever is pinned) or any open task. Reconfigure by long-pressing it (Android 12+), or tap it when its task is gone or nothing is pinned. Each widget keeps its own choice |
 | Settings | Tags, Match wallpaper colours (Android 12+), Export and Import JSON, manual update check, About with links |
 
 **Defaults picked for open questions** (easy to change):
 
 - Tasks due today or overdue appear in **Today** automatically, without the tag. Done ones drop out.
 - The widget always shows the **pinned task first**, even if it isn't tagged Today.
-- There's no separate pinned-task widget in this version.
+- The Task widget keeps showing a task after it's done (struck through), until you pick another.
 - Due dates are a label only, no reminder notifications.
 - Licence: MIT, the same as Cards.
 
@@ -106,6 +107,7 @@ Built on GitHub Actions; it has not been run on a phone yet. Try the debug APK f
 | Version | Date | Pull request | Changes |
 | --- | --- | --- | --- |
 | 0.1.0 | 2026-11-27 | First PR | First version: tasks, Markdown descriptions, due dates, pin, tags and groups, `#tag` quick add, Today widget, JSON backup, manual update check, About |
+| 0.2.0 | 2026-11-29 | Editor fix and Task widget | Editor's top bar no longer sits under the status bar (and its toolbar stays above the gesture bar); new **Task** widget showing one task's full description, chosen when added (pinned task by default), with tickable checklists |
 
 **Dependencies**
 
@@ -141,18 +143,20 @@ Two Gradle modules:
   - `DueLabel.kt`: "Today", "Tomorrow", "Sat", "28 Nov".
   - `Backup.kt`: the JSON backup format and the merge used by import.
   - `Updates.kt`: version parsing and GitHub release checks.
+  - `TaskWidgetChoice.kt`: which task a Task widget shows (pinned, or one task by id), how that's stored, and the list offered when picking.
 - **`app/`**: the Android app.
   - `data/`: Room database `tasks.db` with three tables: `task` (id, title, description, dueDate, pinned, completedAt, sortOrder, createdAt, updatedAt), `tag` (id, name, color, sortOrder) and `task_tag` (taskId, tagId). `TaskRepository` is the only way in, for the app and the widget, and refreshes the widget after every write.
   - `ui/`: Jetpack Compose screens: `list/` (main list and quick add), `task/` (view and editor), `tags/`, `settings/`, shared `components/` (Markdown view, dialogs) and `theme/` (Calm colours and tag colours). Navigation Compose routes: `list`, `task/{id}`, `edit?id&title&tag`, `tags`, `settings`.
-  - `widget/`: the Glance Today widget and its tick-to-complete action.
+  - `widget/`: Glance widgets. `TodayWidget` (with its tick-to-complete action), `TaskWidget` (one task's Markdown, with tick-a-checklist-item), `TaskWidgetConfigActivity` (the "Show on widget" picker shown when a Task widget is added or reconfigured), and `Widgets.refresh`, which the repository calls after every write.
   - `lib/UpdateChecker.kt`: the one network call.
-  - `TasksApplication` holds the database, repository, settings (SharedPreferences: last group, wallpaper colours) and an app-wide coroutine scope for writes.
+  - `TasksApplication` holds the database, repository, settings (SharedPreferences: last group, wallpaper colours, each Task widget's chosen task id) and an app-wide coroutine scope for writes.
 
 Only one task can be pinned: pinning one unpins the rest, and finishing a task unpins it.
 
 ### Security and privacy
 
-- Stored on the phone: the Room database (`tasks.db`) and a small preferences file. Nothing else.
+- Stored on the phone: the Room database (`tasks.db`) and a small preferences file (which now also holds each Task widget's chosen task id). Nothing else.
+- Home-screen widgets show task titles and, for the Task widget, a whole description on your home screen, where anyone holding the unlocked phone can see them.
 - `android:allowBackup="false"` and `data_extraction_rules.xml` exclude everything from Google cloud backup and device transfer.
 - Exports are plain JSON written only to a file you pick with Android's file picker (Storage Access Framework). No storage permission.
 - Permissions: `INTERNET`, plus `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` that Glance's WorkManager adds for widget updates. `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE`, which WorkManager also adds, are removed in the manifest. CI fails if the built APK asks for anything else.
@@ -189,17 +193,20 @@ Needs JDK 17 and the Android SDK (Android Studio is easiest).
 - **Before a PR:** run the tests and lint above (CI runs them too, plus a debug build and a permission check). Update this README in the same PR (see `CLAUDE.md`).
 - **Database changes:** bump the Room `version`, add a `Migration`, and turn on `exportSchema` with a `room.schemaLocation` so schemas are committed. Never use destructive migration. New tables must also go into the backup (`core/Backup.kt`, `TaskRepository.exportJson/importJson`).
 - **Upgrading dependencies:** versions live in `build.gradle.kts` (plugins), `app/build.gradle.kts` and `core/build.gradle.kts`. Kotlin, the Compose compiler and serialization plugins share one version; KSP must match it. Update the dependency table above.
+- **Screens and insets:** the app draws edge to edge. Screens built on `Scaffold` get the system-bar padding for free; a screen without one (like the editor) must add `safeDrawingPadding()` or its top bar slides under the status bar.
+- **Widgets:** a new widget needs its receiver and `xml/*_widget_info.xml` in the manifest, and a line in `Widgets.refresh` so it redraws after writes.
 - **Network rule:** the only allowed network code is `lib/UpdateChecker.kt`. Don't add analytics, crash reporting, sync, ads or AI.
 
 ### Future enhancements
 
-- Pinned-task widget showing one task's full Markdown description (blocks drawn with Glance)
+- Inline bold, italic and links within a line on the Task widget (Glance draws one style per line)
+- A way to change a Task widget's task on Android 8 to 11 (no long-press reconfigure there)
 - A widget that can show any tag, picked when you place it
 - Reminder notification on the due date
 - Search
 - Markdown export (one readable file per task)
 - Drag to reorder tasks (the `sortOrder` column is ready)
-- Tick checklist items from the widget
+- Tick checklist items from the Today widget (the Task widget can already)
 - Voice add with the on-device speech recogniser
 - Gemini adding tasks via AppFunctions (still an experimental preview, Android 16+, needs Google's approval)
 - Accessibility pass, F-Droid listing

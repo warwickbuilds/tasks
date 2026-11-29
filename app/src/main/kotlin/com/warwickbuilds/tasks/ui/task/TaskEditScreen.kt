@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -151,7 +151,8 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
     BackHandler(enabled = changed) { confirmDiscard = true }
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().imePadding()) {
+        // Edge-to-edge: keep the top bar clear of the status bar and the toolbar above the gesture bar and keyboard.
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             Row(
                 Modifier
                     .fillMaxWidth()
