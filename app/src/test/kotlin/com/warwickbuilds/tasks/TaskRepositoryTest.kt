@@ -86,6 +86,28 @@ class TaskRepositoryTest {
         assertEquals("- [ ] one\n- [x] two", repo.task(a.id)!!.description)
     }
 
+    @Test fun autoSaveLeavesTagsUntilTheEditorCloses() = runTest {
+        val a = repo.quickAdd("A")!!
+        val tagsBefore = repo.allTags().size
+        // While typing: "#boo" stays in the title and no tag is made.
+        repo.save(a.copy(title = "A #boo", description = "notes"), parseTags = false)
+        assertEquals("A #boo", repo.task(a.id)!!.title)
+        assertEquals("notes", repo.task(a.id)!!.description)
+        assertEquals(tagsBefore, repo.allTags().size)
+        // Leaving the editor: the finished "#books" is applied as usual.
+        repo.save(repo.task(a.id)!!.copy(title = "A #books"))
+        assertEquals("A", repo.task(a.id)!!.title)
+        assertEquals(setOf("books"), repo.task(a.id)!!.tagIds)
+        assertEquals(tagsBefore, repo.allTags().size)
+    }
+
+    @Test fun autoSaveKeepsThePinnedTaskPinned() = runTest {
+        val a = repo.quickAdd("A")!!
+        repo.setPinned(a.id, true)
+        repo.save(repo.task(a.id)!!.copy(description = "typing"), parseTags = false)
+        assertEquals(listOf(a.id), repo.allTasks().filter { it.pinned }.map { it.id })
+    }
+
     @Test fun deletingATagLeavesItsTasks() = runTest {
         val a = repo.quickAdd("A #books")!!
         repo.deleteTag("books")
