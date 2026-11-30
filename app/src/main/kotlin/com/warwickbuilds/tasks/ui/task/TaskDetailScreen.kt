@@ -1,5 +1,6 @@
 package com.warwickbuilds.tasks.ui.task
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -52,7 +53,7 @@ import kotlinx.coroutines.launch
 /** A task, with its Markdown description drawn out. Checklist items can be ticked here. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TaskDetailScreen(taskId: String, onBack: () -> Unit, onEdit: () -> Unit) {
+fun TaskDetailScreen(taskId: String, onBack: () -> Unit, onEdit: (EditFocus) -> Unit) {
     val app = LocalContext.current.tasksApp
     val repo = app.repository
     val taskFlow = remember(taskId) { repo.tasks.map { list -> list.firstOrNull { it.id == taskId } } }
@@ -92,7 +93,7 @@ fun TaskDetailScreen(taskId: String, onBack: () -> Unit, onEdit: () -> Unit) {
                                 tint = if (t.pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        IconButton(onClick = onEdit) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
+                        IconButton(onClick = { onEdit(EditFocus.Description) }) { Icon(Icons.Default.Edit, contentDescription = "Edit") }
                         IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.DeleteOutline, contentDescription = "Delete") }
                     }
                 },
@@ -109,7 +110,14 @@ fun TaskDetailScreen(taskId: String, onBack: () -> Unit, onEdit: () -> Unit) {
                 .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(t.title, style = MaterialTheme.typography.headlineSmall)
+            // Tap the title or description to edit it, like a notes app (ticking a checklist item still just ticks it).
+            Text(
+                t.title,
+                style = MaterialTheme.typography.headlineSmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClickLabel = "Edit title") { onEdit(EditFocus.Title) },
+            )
             if (t.dueDate != null || taskTags.isNotEmpty() || t.isDone) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     t.dueDate?.let {
@@ -127,13 +135,20 @@ fun TaskDetailScreen(taskId: String, onBack: () -> Unit, onEdit: () -> Unit) {
                 MarkdownView(
                     t.description,
                     onToggle = { line -> app.appScope.launch { repo.toggleCheck(t.id, line) } },
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Edit description") { onEdit(EditFocus.Description) }
+                        .padding(top = 4.dp),
                 )
             } else {
                 Text(
-                    "No description. Tap edit to add notes, a checklist or links.",
+                    "No description. Tap here to add notes, a checklist or links.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Add a description") { onEdit(EditFocus.Description) }
+                        .padding(vertical = 8.dp),
                 )
             }
             Spacer(Modifier.height(8.dp))
