@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckBox
@@ -35,7 +36,6 @@ import androidx.compose.material.icons.filled.FormatItalic
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Title
-import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,10 +50,12 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -71,6 +73,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.warwickbuilds.tasks.core.DueLabels
 import com.warwickbuilds.tasks.core.EditState
@@ -78,19 +82,25 @@ import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.MarkdownEditing
 import com.warwickbuilds.tasks.core.Task
 import com.warwickbuilds.tasks.tasksApp
-import com.warwickbuilds.tasks.ui.components.ConfirmDialog
 import com.warwickbuilds.tasks.ui.components.MarkdownView
 import com.warwickbuilds.tasks.ui.components.TagPickerDialog
 import com.warwickbuilds.tasks.ui.components.rememberToday
 import com.warwickbuilds.tasks.ui.theme.MonoStyle
 import com.warwickbuilds.tasks.ui.theme.tagTone
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 
-/** Create ([taskId] null) or edit a task: title, Markdown description, due date, pin and tags. */
+/** How long after you stop typing the editor saves. */
+private const val AUTO_SAVE_DELAY_MS = 600L
+
+/**
+ * Create ([taskId] null) or edit a task: title, Markdown description, due date, pin and tags.
+ * Everything saves on its own (see [DraftSaver]); back or the arrow just leaves.
+ */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?, onClose: (savedId: String?) -> Unit) {
@@ -108,7 +118,9 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
     var preview by rememberSaveable { mutableStateOf(false) }
     var pickingDate by remember { mutableStateOf(false) }
     var pickingTags by remember { mutableStateOf(false) }
-    var confirmDiscard by remember { mutableStateOf(false) }
+    // A new task gets its id up front, so every auto-save writes the same task.
+    val newId = rememberSaveable { UUID.randomUUID().toString() }
+    val newCreatedAt = rememberSaveable { System.currentTimeMillis() }
     val tags by repo.tags.collectAsStateWithLifecycle(initialValue = emptyList())
     val scope = rememberCoroutineScope()
 
@@ -128,27 +140,52 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
     }
 
     val due = dueEpochDay?.let { LocalDate.ofEpochDay(it) }
-    val changed = ready && (
-        original?.let {
-            it.title != title.text || it.description != description.text || it.dueDate != due ||
-                it.pinned != pinned || it.tagIds != tagIds.toSet()
-        } ?: (title.text.isNotBlank() || description.text.isNotBlank())
-        )
+    val draft = Draft(title.text, description.text, due, pinned, tagIds.toSet())
 
-    fun save() {
-        if (title.text.isBlank()) return
-        val now = System.currentTimeMillis()
-        val base = original ?: Task(id = UUID.randomUUID().toString(), title = "", createdAt = now)
-        val task = base.copy(title = title.text.trim(), description = description.text.trimEnd(), dueDate = due, pinned = pinned, tagIds = tagIds.toSet())
-        app.appScope.launch { repo.save(task) }
-        onClose(task.id)
+    // Auto-save, like a notes app: there's no Save button. Changes are written a moment after
+    // you stop typing, when the app goes to the background, and when you leave the editor.
+    val saver = remember(ready, original) {
+        if (!ready || (taskId != null && original == null)) {
+            null
+        } else {
+            val base = original ?: Task(id = newId, title = "", createdAt = newCreatedAt)
+            DraftSaver(app.appScope, repo, base, isNew = taskId == null).also { saver ->
+                // Opening a task isn't a change, so don't write it straight back.
+                original?.let { saver.markSaved(Draft(it.title, it.description, it.dueDate, it.pinned, it.tagIds)) }
+            }
+        }
     }
+    var closed by remember { mutableStateOf(false) }
+    val latestDraft by rememberUpdatedState(draft)
+    DisposableEffect(saver) {
+        onDispose {
+            // Left some other way than back or the arrow (say, a widget opened another task): still save.
+            if (!closed) saver?.save(latestDraft, final = false)
+            saver?.close()
+        }
+    }
+
+    val hasContent = draft.title.isNotBlank() || draft.description.isNotBlank()
+    LaunchedEffect(saver, draft) {
+        if (saver == null || saver.lastQueued == draft) return@LaunchedEffect
+        if (taskId == null && !hasContent) return@LaunchedEffect
+        delay(AUTO_SAVE_DELAY_MS)
+        saver.save(draft, final = false)
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { saver?.save(latestDraft, final = false) }
 
     fun close() {
-        if (changed) confirmDiscard = true else onClose(null)
+        if (closed) return
+        closed = true
+        if (saver == null) {
+            onClose(null)
+            return
+        }
+        saver.save(draft, final = true)
+        onClose(if (taskId == null && hasContent) newId else null)
     }
 
-    BackHandler(enabled = changed) { confirmDiscard = true }
+    BackHandler { close() }
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, modifier = Modifier.fillMaxSize()) {
         // Edge-to-edge: keep the top bar clear of the status bar and the toolbar above the gesture bar and keyboard.
@@ -159,7 +196,7 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
                     .padding(start = 4.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = { close() }) { Icon(Icons.Default.Close, contentDescription = "Close") }
+                IconButton(onClick = { close() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 Spacer(Modifier.weight(1f))
                 SingleChoiceSegmentedButtonRow {
                     SegmentedButton(
@@ -176,7 +213,8 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
                     ) { Text("Preview") }
                 }
                 Spacer(Modifier.weight(1f))
-                Button(onClick = { save() }, enabled = title.text.isNotBlank(), shape = RoundedCornerShape(14.dp)) { Text("Save") }
+                // Balances the back button so Write/Preview stays centred. Changes save themselves.
+                Spacer(Modifier.width(48.dp))
             }
 
             Column(
@@ -319,19 +357,6 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
                 }
             },
             onDismiss = { pickingTags = false },
-        )
-    }
-
-    if (confirmDiscard) {
-        ConfirmDialog(
-            title = "Discard changes?",
-            text = "Your edits to this task won't be saved.",
-            confirm = "Discard",
-            onConfirm = {
-                confirmDiscard = false
-                onClose(null)
-            },
-            onDismiss = { confirmDiscard = false },
         )
     }
 }

@@ -66,8 +66,19 @@ class TaskRepository(
         }
     }
 
-    /** Creates or replaces a task, with its tags. `#tags` typed in the title are applied too. */
-    suspend fun save(task: Task): Task {
+    /**
+     * Creates or replaces a task, with its tags. `#tags` typed in the title are applied too,
+     * unless [parseTags] is false (the editor's auto-save while you type, so a half-typed
+     * `#boo` doesn't become a tag; the save when you leave the editor applies them).
+     */
+    suspend fun save(task: Task, parseTags: Boolean = true): Task {
+        if (!parseTags) {
+            return write {
+                val saved = task.copy(title = task.title.trim(), updatedAt = clock())
+                saveInTx(saved)
+                saved
+            }
+        }
         val parsed = QuickAddParser.parse(task.title, allTags())
         val title = parsed.title.ifBlank { task.title.trim() }
         return write {
