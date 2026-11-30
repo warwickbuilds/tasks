@@ -94,6 +94,9 @@ import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.UUID
 
+/** Where the cursor goes when an existing task opens in the editor (tapping its title or description). */
+enum class EditFocus { None, Title, Description }
+
 /** How long after you stop typing the editor saves. */
 private const val AUTO_SAVE_DELAY_MS = 600L
 
@@ -103,7 +106,13 @@ private const val AUTO_SAVE_DELAY_MS = 600L
  */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?, onClose: (savedId: String?) -> Unit) {
+fun TaskEditScreen(
+    taskId: String?,
+    initialTitle: String,
+    initialTagId: String?,
+    focus: EditFocus = EditFocus.None,
+    onClose: (savedId: String?) -> Unit,
+) {
     val app = LocalContext.current.tasksApp
     val repo = app.repository
     val today = rememberToday()
@@ -122,6 +131,7 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
     val newId = rememberSaveable { UUID.randomUUID().toString() }
     val newCreatedAt = rememberSaveable { System.currentTimeMillis() }
     val tags by repo.tags.collectAsStateWithLifecycle(initialValue = emptyList())
+    val descriptionFocus = remember { FocusRequester() }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(taskId) {
@@ -225,6 +235,20 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val titleFocus = remember { FocusRequester() }
+                // Opened by tapping a task's title or description: start editing there, cursor at the end.
+                var focused by rememberSaveable { mutableStateOf(false) }
+                if (taskId != null && ready && !focused && focus != EditFocus.None) {
+                    LaunchedEffect(Unit) {
+                        focused = true
+                        if (focus == EditFocus.Title) {
+                            title = title.copy(selection = TextRange(title.text.length))
+                            runCatching { titleFocus.requestFocus() }
+                        } else if (!preview) {
+                            description = description.copy(selection = TextRange(description.text.length))
+                            runCatching { descriptionFocus.requestFocus() }
+                        }
+                    }
+                }
                 BasicTextField(
                     value = title,
                     onValueChange = { title = it.copy(text = it.text.replace("\n", " ")) },
@@ -304,6 +328,7 @@ fun TaskEditScreen(taskId: String?, initialTitle: String, initialTagId: String?,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 240.dp)
+                            .focusRequester(descriptionFocus)
                             .semantics { contentDescription = "Description" },
                         decorationBox = { inner ->
                             if (description.text.isEmpty()) {

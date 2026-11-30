@@ -216,7 +216,7 @@ No Google Play services, Firebase or proprietary libraries, so the same build wo
 
 ## Status
 
-Version **0.5.0**: the editor saves as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
+Version **0.5.1**: tap a task's title or description to start editing it. 0.5.0 made the editor save as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 | Area | State |
 | --- | --- |
@@ -225,11 +225,12 @@ Version **0.5.0**: the editor saves as you type, with no Save button. Before tha
 | Group chips wrap so every tag is visible at once | Done (PR #6) |
 | Task widget stays on its task after edits; compact Today widget rows | Done (PR #5) |
 | Editor saves on its own as you type, no Save button | Done (PR #7) |
+| Tap a task's title or description to edit it | Done (PR #8) |
 | Today widget with tick-to-complete and quick add | Done (PR #1) |
 | Task widget showing one task's full description | Done (PR #2) |
 | JSON export and import | Done (PR #1) |
 | Manual update check and About | Done (PR #1) |
-| Signed APKs on GitHub Releases | Done (v0.1.0, v0.2.0, v0.4.0) |
+| Signed APKs on GitHub Releases | Done (v0.1.0, v0.2.0, v0.4.0, v0.5.0) |
 | Swipe right to add to Today, swipe left to delete | Done (PR #4) |
 | Open source polish: banner and badges, highlights, privacy comparison, FAQ, security policy, contributing guide, code of conduct, issue forms, PR template | Done (PR #3) |
 | Screenshots in the README | Planned (made-up tasks only) |
@@ -240,7 +241,7 @@ Version **0.5.0**: the editor saves as you type, with no Save button. Before tha
 | --- | --- |
 | Task list | Compact group chips (All, Due, Today, your tags, **+** to add a tag) that wrap onto extra lines so every tag is visible at once, no sideways scrolling; swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick box to complete with Undo; **swipe right** to add to Today (or remove from Today if it's tagged Today) with Undo; **swipe left** to delete with Undo (done tasks swipe left only; the pinned card doesn't swipe). Screen readers get Add to Today and Delete as actions |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
-| Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete |
+| Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete. Tap the title or description to go straight into the editor with the cursor there (ticking a checklist item still just ticks it) |
 | Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags. **Saves on its own** like a notes app: a moment after you stop typing, when you switch apps, and when you go back. No Save button; back or the arrow just leaves. `#tags` typed in the title are applied when you leave. A new task left with no title takes the first line of its description; one left empty isn't kept. Widgets refresh after each save |
 | Tags | Starter set: Today, Movies to watch, Books to read, TV shows, Projects. Add, rename, recolour (8 colours), reorder, delete. Today can't be renamed or deleted |
 | Today | Tagged Today, or open and due today or earlier. Clear Today (long-press its chip) removes the tag from every task |
@@ -260,6 +261,7 @@ Version **0.5.0**: the editor saves as you type, with no Save button. Before tha
 
 | Version | Date | PR | Changes |
 | --- | --- | --- | --- |
+| 0.5.1 | 2026-11-30 | #8 | Tap a task's title or description to go straight into editing it, with the cursor at the end of what you tapped, like a notes app. Ticking a checklist item on the task still just ticks it. The edit button still works |
 | 0.5.0 | 2026-11-30 | #7 | The task editor saves on its own, like Google Keep: a moment after you stop typing, when you switch apps and when you go back. The Save button and the "Discard changes?" check are gone, and the close button is now a back arrow. `#tags` typed in the title are applied when you leave the editor (not mid-word). A new task with only a description gets its first line as the title; an emptied new task isn't kept. Each save refreshes the widgets, and the Task widget stays on its task |
 | 0.4.0 | 2026-11-29 | #6 | Group chips wrap onto extra lines instead of scrolling sideways, and are a little more compact, so every tag shows at a glance |
 | 0.4.0 | 2026-11-29 | #4 | Swipe a task right to add it to Today (or take it out if it's already tagged Today) and left to delete it, each with Undo; the tick box still marks it done. Swipe actions are also screen-reader actions. Includes the **Delete done** confirmation from #3. Swiping on a task row now swipes the task, so switch groups by tapping a chip (swiping sideways still works on the pinned card or empty space). |
@@ -332,8 +334,8 @@ Only one task can be pinned: pinning one unpins the rest, and finishing a task u
 | Route | File | What |
 | --- | --- | --- |
 | `list` | `ui/list/TaskListScreen.kt`, `QuickAddSheet.kt` | Chip row, swipeable groups, pinned card, Done section, quick add |
-| `task/{id}` | `ui/task/TaskDetailScreen.kt` | Read a task, tick its checklists, mark done, pin, delete |
-| `edit?id&title&tag` | `ui/task/TaskEditScreen.kt` | New task (no `id`) or edit one: Write/Preview, toolbar, due date, pin, tags. Auto-saves through `ui/task/DraftSaver.kt` (one ordered queue on the app scope, so saves finish after the screen closes); title rules in `core/Drafts.kt` |
+| `task/{id}` | `ui/task/TaskDetailScreen.kt` | Read a task, tick its checklists, mark done, pin, delete; tap the title or description to edit |
+| `edit?id&title&tag&focus` | `ui/task/TaskEditScreen.kt` | New task (no `id`) or edit one: Write/Preview, toolbar, due date, pin, tags. Auto-saves through `ui/task/DraftSaver.kt` (one ordered queue on the app scope, so saves finish after the screen closes); title rules in `core/Drafts.kt` |
 | `tags` | `ui/tags/TagsScreen.kt` | Add, rename, recolour, reorder and delete tags |
 | `settings` | `ui/settings/SettingsScreen.kt` | Organise, Backup, Updates, About |
 | (activity) | `widget/TaskWidgetConfigActivity.kt` | Pick the task for a Task widget |

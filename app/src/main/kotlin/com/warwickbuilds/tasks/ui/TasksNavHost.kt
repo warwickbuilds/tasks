@@ -14,19 +14,20 @@ import com.warwickbuilds.tasks.ui.list.QuickAddRequest
 import com.warwickbuilds.tasks.ui.list.TaskListScreen
 import com.warwickbuilds.tasks.ui.settings.SettingsScreen
 import com.warwickbuilds.tasks.ui.tags.TagsScreen
+import com.warwickbuilds.tasks.ui.task.EditFocus
 import com.warwickbuilds.tasks.ui.task.TaskDetailScreen
 import com.warwickbuilds.tasks.ui.task.TaskEditScreen
 
 private object Routes {
     const val LIST = "list"
     const val TASK = "task/{id}"
-    const val EDIT = "edit?id={id}&title={title}&tag={tag}"
+    const val EDIT = "edit?id={id}&title={title}&tag={tag}&focus={focus}"
     const val TAGS = "tags"
     const val SETTINGS = "settings"
 
     fun task(id: String) = "task/${Uri.encode(id)}"
-    fun edit(id: String? = null, title: String = "", tag: String? = null): String =
-        "edit?id=${Uri.encode(id ?: "")}&title=${Uri.encode(title)}&tag=${Uri.encode(tag ?: "")}"
+    fun edit(id: String? = null, title: String = "", tag: String? = null, focus: EditFocus = EditFocus.None): String =
+        "edit?id=${Uri.encode(id ?: "")}&title=${Uri.encode(title)}&tag=${Uri.encode(tag ?: "")}&focus=${focus.name}"
 }
 
 @Composable
@@ -70,7 +71,7 @@ fun TasksNavHost(
             TaskDetailScreen(
                 taskId = id,
                 onBack = { nav.popBackStack() },
-                onEdit = { nav.navigate(Routes.edit(id = id)) },
+                onEdit = { focus -> nav.navigate(Routes.edit(id = id, focus = focus)) },
             )
         }
         composable(
@@ -79,6 +80,7 @@ fun TasksNavHost(
                 navArgument("id") { type = NavType.StringType; defaultValue = "" },
                 navArgument("title") { type = NavType.StringType; defaultValue = "" },
                 navArgument("tag") { type = NavType.StringType; defaultValue = "" },
+                navArgument("focus") { type = NavType.StringType; defaultValue = EditFocus.None.name },
             ),
         ) { entry ->
             val args = entry.arguments
@@ -87,6 +89,7 @@ fun TasksNavHost(
                 taskId = id,
                 initialTitle = args?.getString("title").orEmpty(),
                 initialTagId = args?.getString("tag").orEmpty().ifEmpty { null },
+                focus = EditFocus.entries.firstOrNull { it.name == args?.getString("focus") } ?: EditFocus.None,
                 onClose = { savedId ->
                     nav.popBackStack()
                     // A new task opens straight away so you can see it.
