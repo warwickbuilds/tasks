@@ -10,6 +10,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.warwickbuilds.tasks.ui.list.GroupRequest
 import com.warwickbuilds.tasks.ui.list.QuickAddRequest
 import com.warwickbuilds.tasks.ui.list.TaskListScreen
 import com.warwickbuilds.tasks.ui.settings.SettingsScreen
@@ -36,6 +37,8 @@ fun TasksNavHost(
     onOpenTaskHandled: () -> Unit,
     quickAdd: QuickAddRequest?,
     onQuickAddHandled: () -> Unit,
+    openGroup: GroupRequest?,
+    onOpenGroupHandled: () -> Unit,
 ) {
     val nav = rememberNavController()
 
@@ -49,6 +52,9 @@ fun TasksNavHost(
     LaunchedEffect(quickAdd) {
         if (quickAdd != null) nav.popBackStack(Routes.LIST, inclusive = false)
     }
+    LaunchedEffect(openGroup) {
+        if (openGroup != null) nav.popBackStack(Routes.LIST, inclusive = false)
+    }
 
     NavHost(
         navController = nav,
@@ -60,6 +66,8 @@ fun TasksNavHost(
             TaskListScreen(
                 quickAddRequest = quickAdd,
                 onQuickAddHandled = onQuickAddHandled,
+                openGroupRequest = openGroup,
+                onOpenGroupHandled = onOpenGroupHandled,
                 onOpenTask = { nav.navigate(Routes.task(it)) },
                 onNewTaskFull = { title, tag -> nav.navigate(Routes.edit(title = title, tag = tag)) },
                 onOpenSettings = { nav.navigate(Routes.SETTINGS) },

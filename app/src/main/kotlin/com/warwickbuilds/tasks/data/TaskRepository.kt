@@ -2,6 +2,7 @@ package com.warwickbuilds.tasks.data
 
 import androidx.room.withTransaction
 import com.warwickbuilds.tasks.core.Backup
+import com.warwickbuilds.tasks.core.DayRollover
 import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.QuickAddParser
 import com.warwickbuilds.tasks.core.StarterTags
@@ -134,6 +135,22 @@ class TaskRepository(
 
     /** Takes the Today tag off every task, for a fresh day. Tasks due today still show in Today. */
     suspend fun clearToday() = write { dao.removeTagFromAll(StarterTags.TODAY_ID) }
+
+    /**
+     * Starts a fresh day: takes the Today tag off every task and returns the ones that were
+     * still open in Today (newest first), so they can be offered back.
+     */
+    suspend fun startNewDay(): List<String> = write {
+        val unfinished = DayRollover.unfinishedToday(allTasks())
+        dao.removeTagFromAll(StarterTags.TODAY_ID)
+        unfinished
+    }
+
+    /** Tags each of [ids] that still exists with Today. */
+    suspend fun addToToday(ids: Collection<String>) = write {
+        val existing = dao.tasks().map { it.id }.toSet()
+        dao.insertLinks(ids.filter { it in existing }.map { TaskTagEntity(it, StarterTags.TODAY_ID) })
+    }
 
     suspend fun deleteDone() = write { dao.deleteDone() }
 

@@ -57,6 +57,11 @@
                 android:resource="@xml/task_widget_info" />
         </receiver>
 
+        <!-- A quiet alarm just after midnight empties Today for the new day. Not exported. -->
+        <receiver
+            android:name=".lib.DayStartReceiver"
+            android:exported="false" />
+
         <!-- Picks the task for a single-task widget when it's added or reconfigured. -->
         <activity
             android:name=".widget.TaskWidgetConfigActivity"

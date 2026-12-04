@@ -1,6 +1,7 @@
 package com.warwickbuilds.tasks.core
 
 import java.time.LocalDate
+import java.time.ZoneId
 
 /** What the chip row switches between: two built-in queries, then one group per tag. */
 sealed interface Group {
@@ -70,11 +71,22 @@ object Grouping {
 
     /**
      * What the home-screen widget lists: the pinned task first (even if it isn't tagged
-     * Today), then the open tasks in Today.
+     * Today), then the tasks in Today, newest first. Tasks ticked off today stay where they
+     * are (drawn struck through) until the day ends, then drop off.
      */
-    fun widgetTasks(tasks: List<Task>, today: LocalDate): List<Task> {
+    fun widgetTasks(tasks: List<Task>, today: LocalDate, zone: ZoneId = ZoneId.systemDefault()): List<Task> {
         val pinned = tasks.firstOrNull { it.pinned && !it.isDone }
-        val todayTasks = content(tasks, Group.ByTag(StarterTags.TODAY_ID), today).open
-        return listOfNotNull(pinned) + todayTasks.filter { it.id != pinned?.id }
+        val todayGroup = Group.ByTag(StarterTags.TODAY_ID)
+        val shown = tasks
+            .filter { task ->
+                if (task.isDone) {
+                    DayRollover.doneOn(task, zone) == today &&
+                        (StarterTags.TODAY_ID in task.tagIds || isDueByToday(task, today))
+                } else {
+                    belongs(task, todayGroup, today)
+                }
+            }
+            .sortedWith(openOrder(todayGroup))
+        return listOfNotNull(pinned) + shown.filter { it.id != pinned?.id }
     }
 }

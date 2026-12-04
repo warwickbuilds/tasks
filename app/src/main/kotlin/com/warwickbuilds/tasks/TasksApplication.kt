@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import com.warwickbuilds.tasks.data.TaskRepository
 import com.warwickbuilds.tasks.data.TasksDatabase
+import com.warwickbuilds.tasks.lib.DayStart
 import com.warwickbuilds.tasks.widget.Widgets
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,6 +23,8 @@ class TasksApplication : Application() {
     }
 
     val settings: Settings by lazy { Settings(this) }
+
+    val dayStart: DayStart by lazy { DayStart(repository, settings) }
 }
 
 val Context.tasksApp: TasksApplication get() = applicationContext as TasksApplication

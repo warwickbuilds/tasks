@@ -112,10 +112,10 @@ On the phone: **Settings → Apps → Tasks → Mobile data & Wi-Fi** shows no b
 - **Tags as groups.** Chips across the top: **All**, **Due**, **Today**, then your tags. Tap a chip to switch (swiping sideways still works on the pinned card or an empty part of the list). No counts, badges or summaries, just the list.
 - **Swipe a task.** Swipe right to add it to **Today** (or take it out again), swipe left to delete it, both with Undo. Tap the round tick box to mark it done.
 - **Tag as you type.** `#books Dune` adds "Dune" tagged Books to read. Unknown tags are created for you. Adding a task while you're in a tag gives it that tag.
-- **Today.** Tasks tagged Today, plus anything due today or overdue. Long-press the Today chip to **Clear Today** for a fresh start.
+- **Today, fresh every day.** Tasks tagged Today, plus anything due today or overdue. Each morning Today starts empty: the first time you open the app on a new day it offers to bring back yesterday's unfinished Today tasks (tick the ones you want). Tap the little calendar button on any task to put it in Today with one tap. Long-press the Today chip to **Clear Today** any time.
 - **Pin one task.** It sits at the top of every group it belongs to, with its description, and first on the Today widget.
 - **Tick lists inside tasks.** `- [ ]` checklist items in a description can be ticked straight from the task (and from a pinned task's card).
-- **Home-screen widgets.** **Today** lists your Today tasks: tick them off right there, tap one to open it, or tap **+** to add one to Today. **Task** shows one task with its whole description, checklists you can tick included. When you add it you pick the task, or leave it on **Pinned task** to always show whatever you've pinned.
+- **Home-screen widgets.** **Today** lists your Today tasks: tick them off right there (they stay, struck through, until the day ends), tap one to open it, tap the header or empty space to open **All** (newest first), or tap **+** to add one to Today. **Task** shows one task with its whole description, checklists you can tick included. When you add it you pick the task, or leave it on **Pinned task** to always show whatever you've pinned.
 - **Backup to a file.** Export everything to a readable JSON file you keep, and import it on any phone.
 - **Calm by default.** Soft sage green Material 3 theme that follows your phone's light or dark mode. Switch on **Match wallpaper colours** for Material You.
 
@@ -216,7 +216,7 @@ No Google Play services, Firebase or proprietary libraries, so the same build wo
 
 ## Status
 
-Version **0.5.1**: tap a task's title or description to start editing it. 0.5.0 made the editor save as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
+Version **0.6.0**: Today starts empty each day, ticked tasks stay struck through on the widget until the day ends, the widget opens All, a one-tap Today button on every task, and a morning offer to bring back yesterday's unfinished tasks. 0.5.1 let you tap a task's title or description to start editing it. 0.5.0 made the editor save as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 | Area | State |
 | --- | --- |
@@ -226,6 +226,7 @@ Version **0.5.1**: tap a task's title or description to start editing it. 0.5.0 
 | Task widget stays on its task after edits; compact Today widget rows | Done (PR #5) |
 | Editor saves on its own as you type, no Save button | Done (PR #7) |
 | Tap a task's title or description to edit it | Done (PR #8) |
+| Today starts empty each day; ticked tasks stay on the widget until the day ends; widget opens All; one-tap Today button; offer to bring back yesterday's unfinished tasks | Done (PR #9) |
 | Today widget with tick-to-complete and quick add | Done (PR #1) |
 | Task widget showing one task's full description | Done (PR #2) |
 | JSON export and import | Done (PR #1) |
@@ -239,19 +240,21 @@ Version **0.5.1**: tap a task's title or description to start editing it. 0.5.0 
 
 | Area | What works |
 | --- | --- |
-| Task list | Compact group chips (All, Due, Today, your tags, **+** to add a tag) that wrap onto extra lines so every tag is visible at once, no sideways scrolling; swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick box to complete with Undo; **swipe right** to add to Today (or remove from Today if it's tagged Today) with Undo; **swipe left** to delete with Undo (done tasks swipe left only; the pinned card doesn't swipe). Screen readers get Add to Today and Delete as actions |
+| Task list | Compact group chips (All, Due, Today, your tags, **+** to add a tag) that wrap onto extra lines so every tag is visible at once, no sideways scrolling; swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick box to complete with Undo; a **Today button** (calendar icon) on each open task outside Today adds it to Today, or takes it out, in one tap with Undo; **swipe right** to add to Today (or remove from Today if it's tagged Today) with Undo; **swipe left** to delete with Undo (done tasks swipe left only; the pinned card doesn't swipe). Screen readers get Add to Today and Delete as actions |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
 | Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete. Tap the title or description to go straight into the editor with the cursor there (ticking a checklist item still just ticks it) |
 | Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags. **Saves on its own** like a notes app: a moment after you stop typing, when you switch apps, and when you go back. No Save button; back or the arrow just leaves. `#tags` typed in the title are applied when you leave. A new task left with no title takes the first line of its description; one left empty isn't kept. Widgets refresh after each save |
 | Tags | Starter set: Today, Movies to watch, Books to read, TV shows, Projects. Add, rename, recolour (8 colours), reorder, delete. Today can't be renamed or deleted |
-| Today | Tagged Today, or open and due today or earlier. Clear Today (long-press its chip) removes the tag from every task |
-| Today widget | Glance widget, resizable scrolling list of Today with the pinned task first, one compact line per task (no tag or "Pinned" label; only an overdue date shows, in red); tick to complete; tap to open; **+** adds to Today. Refreshes on every change and hourly (so the date rolls over) |
+| Today | Tagged Today, or open and due today or earlier. **Starts empty each day**: the first time the app or widget wakes on a new day (or a quiet alarm just after midnight), the Today tag comes off every task. Tasks due today or overdue still show. The first open of the day then offers the tasks left unfinished in Today, all ticked, to **Add to Today** or **Not now** (Settings can turn the offer off). Clear Today (long-press its chip) removes the tag from every task any time |
+| Today widget | Glance widget, resizable scrolling list of Today with the pinned task first, one compact line per task (no tag or "Pinned" label; only an overdue date shows, in red); tick to complete, and a ticked task stays in place, struck through, until the day ends (tick it again to undo); tap a task to open it; tap the header or empty space to open the app on **All**, newest first; **+** adds to Today. Refreshes on every change, hourly, and just after midnight, when it empties for the new day |
 | Task widget | One task's title and full description, drawn from Markdown as blocks (headings, paragraphs, bullets, numbers, quotes, code, rules; a line is bold, italic or struck through only when all of it is). Checklist items tick right on the widget. Tap to open the task. Picks its task when added: **Pinned task** (default, follows whatever is pinned) or any open task. Reconfigure by long-pressing it (Android 12+), or tap it when its task is gone or nothing is pinned. Each widget keeps its own choice |
-| Settings | Tags, Match wallpaper colours (Android 12+), Export and Import JSON, manual update check, About with links |
+| Settings | Tags, Offer yesterday's unfinished tasks (on by default), Match wallpaper colours (Android 12+), Export and Import JSON, manual update check, About with links |
 
 **Defaults picked for open questions** (easy to change):
 
-- Tasks due today or overdue appear in **Today** automatically, without the tag. Done ones drop out.
+- Tasks due today or overdue appear in **Today** automatically, without the tag. Done ones drop out (on the widget, at the end of the day).
+- The day rolls over at local midnight. The first day after updating to 0.6.0 keeps whatever is already in Today.
+- Tapping a task on the Today widget still opens that task; the header and empty space open **All**.
 - The Today widget always shows the **pinned task first**, even if it isn't tagged Today.
 - The Task widget keeps showing a task after it's done (struck through), until you pick another.
 - Due dates are a label only, no reminder notifications.
@@ -261,6 +264,7 @@ Version **0.5.1**: tap a task's title or description to start editing it. 0.5.0 
 
 | Version | Date | PR | Changes |
 | --- | --- | --- | --- |
+| 0.6.0 | 2026-12-04 | #9 | Today starts empty each day: at the first open (or widget refresh, or a quiet alarm just after midnight) on a new day the Today tag comes off every task. Ticked tasks stay on the Today widget, struck through, until the day ends; tick again to undo. Tapping the widget's header or empty space opens **All**, newest first. A one-tap Today button on every open task outside Today. The first open of a new day offers yesterday's unfinished Today tasks back, each ticked, with a Settings switch to turn the offer off |
 | 0.5.1 | 2026-11-30 | #8 | Tap a task's title or description to go straight into editing it, with the cursor at the end of what you tapped, like a notes app. Ticking a checklist item on the task still just ticks it. The edit button still works |
 | 0.5.0 | 2026-11-30 | #7 | The task editor saves on its own, like Google Keep: a moment after you stop typing, when you switch apps and when you go back. The Save button and the "Discard changes?" check are gone, and the close button is now a back arrow. `#tags` typed in the title are applied when you leave the editor (not mid-word). A new task with only a description gets its first line as the title; an emptied new task isn't kept. Each save refreshes the widgets, and the Task widget stays on its task |
 | 0.4.0 | 2026-11-29 | #6 | Group chips wrap onto extra lines instead of scrolling sideways, and are a little more compact, so every tag shows at a glance |
@@ -319,13 +323,15 @@ Two Gradle modules:
   - `DueLabel.kt`: "Today", "Tomorrow", "Sat", "28 Nov".
   - `Backup.kt`: the JSON backup format and the merge used by import.
   - `Updates.kt`: version parsing and GitHub release checks.
+  - `DayRollover.kt`: when a new day starts, which unfinished Today tasks to offer back, the local day a task was ticked, and the next midnight.
   - `TaskWidgetChoice.kt`: which task a Task widget shows (pinned, or one task by id), how that's stored, and the list offered when picking.
 - **`app/`**: the Android app.
   - `data/`: Room database and `TaskRepository`, the only way in for the app and the widgets.
   - `ui/`: Jetpack Compose screens, shared `components/` (Markdown view, dialogs, due label, checkbox) and `theme/` (Calm colours and tag colours).
   - `widget/`: Glance widgets. `TodayWidget` (with its tick-to-complete action), `TaskWidget` (one task's Markdown, with tick-a-checklist-item), `TaskWidgetConfigActivity` (the "Show on widget" picker shown when a Task widget is added or reconfigured), and `Widgets.refresh`, which the repository calls after every write. It finds each kind of widget by its receiver (`AppWidgetManager.getAppWidgetIds`), not Glance's `updateAll`, which goes by class name and mixed the two widgets up once R8 merged their classes. `proguard-rules.pro` also keeps every `GlanceAppWidget` class.
   - `lib/UpdateChecker.kt`: the one network call.
-  - `TasksApplication` holds the database, repository, settings (SharedPreferences: last group, wallpaper colours, each Task widget's chosen task id) and an app-wide coroutine scope so writes finish even if the screen closes.
+  - `lib/DayStart.kt`: empties Today on a new day (`TaskRepository.startNewDay`) and stores the unfinished task ids to offer back. Runs from `MainActivity.onResume`, the Today widget's redraw and `DayStartReceiver`, a non-waking `AlarmManager.RTC` alarm just after local midnight (no exact-alarm permission). A run that finds one already going returns straight away, because its write refreshes the widget, which runs the check again.
+  - `TasksApplication` holds the database, repository, settings (SharedPreferences: last group, wallpaper colours, each Task widget's chosen task id, the day the Today list belongs to, the bring-back offer switch and the task ids to offer) and an app-wide coroutine scope so writes finish even if the screen closes.
 
 Only one task can be pinned: pinning one unpins the rest, and finishing a task unpins it.
 
@@ -340,7 +346,7 @@ Only one task can be pinned: pinning one unpins the rest, and finishing a task u
 | `settings` | `ui/settings/SettingsScreen.kt` | Organise, Backup, Updates, About |
 | (activity) | `widget/TaskWidgetConfigActivity.kt` | Pick the task for a Task widget |
 
-The widgets reach the app through two intents on `MainActivity`: `OPEN_TASK` (open one task) and `QUICK_ADD` (open quick add with a tag).
+The widgets reach the app through three intents on `MainActivity`: `OPEN_TASK` (open one task), `QUICK_ADD` (open quick add with a tag) and `OPEN_GROUP` (open the list on a group; the Today widget opens All).
 
 ### Tables
 
@@ -355,14 +361,14 @@ Room schema version 1. Every table is in the JSON backup.
 ### Folder layout
 
 ```
-core/src/main/…/core/        rules: Model, Grouping, QuickAdd, Markdown, MarkdownEditing, DueLabel, Backup, Updates, TaskWidgetChoice
+core/src/main/…/core/        rules: Model, Grouping, DayRollover, QuickAdd, Markdown, MarkdownEditing, DueLabel, Backup, Updates, TaskWidgetChoice
 core/src/test/…/core/        unit tests, including NetworkGuardTest
 app/src/main/…/tasks/data/   Room entities, DAO, database, TaskRepository
 app/src/main/…/tasks/ui/     Compose screens, components and theme
 app/src/main/…/tasks/widget/ Glance widgets and the Task widget picker
-app/src/main/…/tasks/lib/    UpdateChecker (the one network call)
+app/src/main/…/tasks/lib/    UpdateChecker (the one network call), DayStart (empties Today each day)
 app/src/main/res/            launcher icon, widget info, backup exclusion rules
-app/src/test/                Robolectric tests for TaskRepository
+app/src/test/                Robolectric tests for TaskRepository and DayStart
 docs/banner.svg              README banner (follows light and dark mode)
 .github/                     CI and release workflows, PR template, issue forms
 PRIVACY.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
@@ -374,7 +380,7 @@ PRIVACY.md, SECURITY.md, CONTRIBUTING.md, CODE_OF_CONDUCT.md   project policies
 | --- | --- |
 | Data leaving the phone | No servers, analytics, crash reporting or background network calls. `INTERNET` is used only by `lib/UpdateChecker.kt`: a GET to `api.github.com/repos/warwickbuilds/tasks/releases/latest` with a 10 s timeout, when you tap **Check for updates**. Download links are only offered if they're HTTPS on `github.com` under this repo's releases. `NetworkGuardTest` fails if network code appears in any other file, if the checker talks to any other host, or if the manifest asks for another permission. |
 | Cloud and device-transfer backups | `android:allowBackup="false"` and `data_extraction_rules.xml` exclude everything from Google cloud backup and device-to-device transfer. |
-| What's stored | The Room database (`tasks.db`) and a small preferences file (last group, wallpaper colours, each Task widget's chosen task id), both in the app's private storage. Nothing else. |
+| What's stored | The Room database (`tasks.db`) and a small preferences file (last group, wallpaper colours, each Task widget's chosen task id, the Today list's day and the ids of tasks to offer back), both in the app's private storage. Nothing else. |
 | Exports | Plain JSON written only to a file you pick with Android's file picker (Storage Access Framework). No storage permission. Import only adds and updates; it never deletes. |
 | Over-broad permissions | `INTERNET`, plus `WAKE_LOCK` and `RECEIVE_BOOT_COMPLETED` that Glance's WorkManager adds for widget updates. `ACCESS_NETWORK_STATE` and `FOREGROUND_SERVICE`, which WorkManager also adds, are removed in the manifest. CI and the release build fail if the APK asks for anything else (`aapt2 dump permissions`). |
 | Links in descriptions | Open in your browser only when you tap them. |
@@ -468,6 +474,8 @@ To try a PR without building: open its CI run under **Actions** and download **t
 
 ## Future enhancements
 
+- Choose when the day rolls over (for example 4 AM for night owls) instead of midnight
+- Bring back yesterday's tasks from a notification or the widget, not only on the first open of the app
 - A bottom-sheet task menu with quick actions (Add to Today, Due date, Pin, Tags, Delete) in place of the long-press dialog
 - Due dates in quick add: `tomorrow`, `fri` or `28 nov` typed in a title set the due date, like `#tags` do
 - Search
