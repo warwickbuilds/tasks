@@ -41,26 +41,33 @@ import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
+import androidx.glance.text.TextDecoration
 import androidx.glance.text.TextStyle
 import com.warwickbuilds.tasks.MainActivity
 import com.warwickbuilds.tasks.R
 import com.warwickbuilds.tasks.core.DueLabels
 import com.warwickbuilds.tasks.core.DueTone
+import com.warwickbuilds.tasks.core.Group
 import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.StarterTags
 import com.warwickbuilds.tasks.core.Task
+import com.warwickbuilds.tasks.lib.DayStart
 import com.warwickbuilds.tasks.tasksApp
 import java.time.LocalDate
 
 /**
  * The home-screen widget: tasks in Today (tagged, or due today or earlier), with the
- * pinned task first. Tick to complete, tap a title to open it, "+" to add one to Today.
+ * pinned task first. Tick to complete (a ticked task stays, struck through, until the day
+ * ends), tap a title to open it, tap the header or empty space to open All, "+" to add one
+ * to Today. Each day starts empty (see [DayStart]).
  */
 class TodayWidget : GlanceAppWidget() {
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val app = context.tasksApp
         val repo = app.repository
+        app.dayStart.check()
+        DayStart.scheduleNext(context)
         val initial = repo.allTasks()
         val wallpaper = app.settings.wallpaperColours.value && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         provideContent {
@@ -84,9 +91,11 @@ class TodayWidget : GlanceAppWidget() {
 @Composable
 private fun Content(context: Context, tasks: List<Task>) {
     val today = LocalDate.now()
+    val openAll = actionStartActivity(MainActivity.openGroupIntent(context, Group.All.key))
     Column(
         GlanceModifier
             .fillMaxSize()
+            .clickable(openAll)
             .background(GlanceTheme.colors.widgetBackground)
             .cornerRadius(28.dp)
             .padding(start = 16.dp, end = 12.dp, top = 12.dp, bottom = 4.dp),
@@ -95,7 +104,7 @@ private fun Content(context: Context, tasks: List<Task>) {
             Text(
                 "Today",
                 style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, color = GlanceTheme.colors.onSurface),
-                modifier = GlanceModifier.defaultWeight().clickable(actionStartActivity(MainActivity.openAppIntent(context))),
+                modifier = GlanceModifier.defaultWeight().clickable(openAll).semantics { contentDescription = "Today. Open all tasks" },
             )
             Box(
                 GlanceModifier
@@ -119,7 +128,7 @@ private fun Content(context: Context, tasks: List<Task>) {
             Text(
                 "Nothing for today.",
                 style = TextStyle(fontSize = 14.sp, color = GlanceTheme.colors.onSurfaceVariant),
-                modifier = GlanceModifier.padding(vertical = 8.dp),
+                modifier = GlanceModifier.fillMaxWidth().padding(vertical = 8.dp).clickable(openAll),
             )
         } else {
             LazyColumn(GlanceModifier.fillMaxSize()) {
@@ -134,12 +143,16 @@ private fun Content(context: Context, tasks: List<Task>) {
 @Composable
 private fun TaskLine(context: Context, task: Task, today: LocalDate) {
     // One tight line per task: no tag or "Pinned" label underneath. Only an overdue date shows, at the end.
-    val overdue = task.dueDate?.let { DueLabels.label(it, today) }?.takeIf { it.tone == DueTone.Overdue }
+    val overdue = task.dueDate?.takeIf { !task.isDone }?.let { DueLabels.label(it, today) }?.takeIf { it.tone == DueTone.Overdue }
     Row(GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         CheckBox(
-            checked = false,
-            onCheckedChange = actionRunCallback<CompleteTaskAction>(actionParametersOf(CompleteTaskAction.TaskId to task.id)),
-            modifier = GlanceModifier.semantics { contentDescription = "Complete ${task.title}" },
+            checked = task.isDone,
+            onCheckedChange = actionRunCallback<CompleteTaskAction>(
+                actionParametersOf(CompleteTaskAction.TaskId to task.id, CompleteTaskAction.Done to !task.isDone),
+            ),
+            modifier = GlanceModifier.semantics {
+                contentDescription = if (task.isDone) "Mark ${task.title} not done" else "Complete ${task.title}"
+            },
         )
         Row(
             GlanceModifier
@@ -151,7 +164,12 @@ private fun TaskLine(context: Context, task: Task, today: LocalDate) {
             Text(
                 task.title,
                 maxLines = 1,
-                style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight.Medium, color = GlanceTheme.colors.onSurface),
+                style = TextStyle(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = if (task.isDone) GlanceTheme.colors.onSurfaceVariant else GlanceTheme.colors.onSurface,
+                    textDecoration = if (task.isDone) TextDecoration.LineThrough else null,
+                ),
                 modifier = GlanceModifier.defaultWeight(),
             )
             if (overdue != null) {
@@ -166,15 +184,16 @@ private fun TaskLine(context: Context, task: Task, today: LocalDate) {
     }
 }
 
-/** Marks a task done from the widget. */
+/** Ticks a task off from the widget, or un-ticks one ticked earlier today. */
 class CompleteTaskAction : ActionCallback {
     override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
         val id = parameters[TaskId] ?: return
-        context.tasksApp.repository.setDone(id, true)
+        context.tasksApp.repository.setDone(id, parameters[Done] ?: true)
     }
 
     companion object {
         val TaskId = ActionParameters.Key<String>("task_id")
+        val Done = ActionParameters.Key<Boolean>("done")
     }
 }
 

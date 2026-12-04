@@ -34,6 +34,9 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Today as OutlinedToday
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExtendedFloatingActionButton
@@ -73,6 +76,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.warwickbuilds.tasks.core.DayRollover
 import com.warwickbuilds.tasks.core.Group
 import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.Markdown
@@ -94,11 +98,16 @@ import java.time.LocalDate
 /** A request to open the quick-add sheet, e.g. from the widget's "+" (with the Today tag). */
 data class QuickAddRequest(val tagId: String?, val nonce: Long = System.nanoTime())
 
+/** A request to show one group, e.g. All when the widget is tapped. */
+data class GroupRequest(val key: String, val nonce: Long = System.nanoTime())
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun TaskListScreen(
     quickAddRequest: QuickAddRequest?,
     onQuickAddHandled: () -> Unit,
+    openGroupRequest: GroupRequest?,
+    onOpenGroupHandled: () -> Unit,
     onOpenTask: (String) -> Unit,
     onNewTaskFull: (title: String, tagId: String?) -> Unit,
     onOpenSettings: () -> Unit,
@@ -138,6 +147,25 @@ fun TaskListScreen(
             quickAddFor = quickAddRequest
             onQuickAddHandled()
         }
+    }
+
+    LaunchedEffect(openGroupRequest, restored) {
+        // Wait until the remembered group is restored, or it would jump back over this one.
+        if (openGroupRequest != null && restored) {
+            val page = groups.indexOf(Group.fromKey(openGroupRequest.key))
+            if (page >= 0) pager.scrollToPage(page)
+            onOpenGroupHandled()
+        }
+    }
+
+    // On the first open of a new day, offer back the tasks left unfinished in yesterday's Today.
+    val bringBackIds by app.settings.bringBack.collectAsStateWithLifecycle()
+    val bringBack = remember(bringBackIds, tasks) {
+        tasks?.let { DayRollover.choices(bringBackIds, it) }.orEmpty()
+    }
+    LaunchedEffect(bringBackIds, tasks) {
+        // Nothing left to offer (all done, deleted or already back): forget the list quietly.
+        if (bringBackIds.isNotEmpty() && tasks != null && bringBack.isEmpty()) app.settings.setBringBack(emptyList())
     }
 
     var menuTask by remember { mutableStateOf<Task?>(null) }
@@ -241,6 +269,7 @@ fun TaskListScreen(
                         onDeleteDone = { confirmDeleteDone = true },
                         onSwipeToday = { toggleTodayWithUndo(it) },
                         onSwipeDelete = { deleteWithUndo(it) },
+                        onTodayButton = { toggleTodayWithUndo(it) },
                     )
                 }
             }
@@ -291,6 +320,19 @@ fun TaskListScreen(
                 runWrite { repo.clearToday() }
             },
             onDismiss = { confirmClearToday = false },
+        )
+    }
+
+    if (bringBack.isNotEmpty()) {
+        BringBackDialog(
+            tasks = bringBack,
+            onAdd = { ids ->
+                app.settings.setBringBack(emptyList())
+                runWrite { repo.addToToday(ids) }
+                val page = groups.indexOf(Group.ByTag(StarterTags.TODAY_ID))
+                if (page >= 0) scope.launch { pager.animateScrollToPage(page) }
+            },
+            onDismiss = { app.settings.setBringBack(emptyList()) },
         )
     }
 
@@ -436,7 +478,10 @@ private fun GroupPage(
     onDeleteDone: () -> Unit,
     onSwipeToday: (Task) -> Unit,
     onSwipeDelete: (Task) -> Unit,
+    onTodayButton: (Task) -> Unit,
 ) {
+    // A one-tap Today button on each open task, except in Today itself (swipe to take one out).
+    val todayButton = if (group == Group.ByTag(StarterTags.TODAY_ID)) null else onTodayButton
     val content = remember(tasks, group, today) { Grouping.content(tasks, group, today) }
     var showDone by rememberSaveable(group.key) { mutableStateOf(false) }
     val tagsById = remember(tags) { tags.associateBy { it.id } }
@@ -457,7 +502,7 @@ private fun GroupPage(
         }
         items(rest, key = { it.id }) { task ->
             SwipeableTask(task, onSwipeToday, onSwipeDelete) {
-                TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress)
+                TaskRow(task, group, tagsById, today, onOpen, onToggleDone, onLongPress, todayButton)
             }
         }
         if (content.done.isNotEmpty()) {
@@ -636,6 +681,7 @@ private fun TaskRow(
     onOpen: (Task) -> Unit,
     onToggleDone: (Task) -> Unit,
     onLongPress: (Task) -> Unit,
+    onTodayButton: ((Task) -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val preview = remember(task.description) { Markdown.preview(task.description) }
@@ -677,9 +723,66 @@ private fun TaskRow(
                 Icon(Icons.Default.PushPin, contentDescription = "Pinned", tint = colors.primary, modifier = Modifier.padding(start = 8.dp).size(16.dp))
             }
             task.dueDate?.takeIf { !task.isDone }?.let { DueText(it, today, Modifier.padding(start = 8.dp, end = 4.dp)) }
+            if (onTodayButton != null && !task.isDone) {
+                val inToday = StarterTags.TODAY_ID in task.tagIds
+                IconButton(onClick = { onTodayButton(task) }) {
+                    Icon(
+                        if (inToday) Icons.Filled.Today else Icons.Outlined.OutlinedToday,
+                        contentDescription = if (inToday) "Remove ${task.title} from Today" else "Add ${task.title} to Today",
+                        tint = if (inToday) colors.primary else colors.onSurfaceVariant.copy(alpha = 0.7f),
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
         }
         HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.6f), modifier = Modifier.padding(start = 48.dp))
     }
+}
+
+/**
+ * Shown on the first open of a new day: the tasks still open in yesterday's Today, each
+ * ticked, to put back in Today with one tap. Untick any to leave them out.
+ */
+@Composable
+private fun BringBackDialog(tasks: List<Task>, onAdd: (Set<String>) -> Unit, onDismiss: () -> Unit) {
+    var chosen by remember(tasks) { mutableStateOf(tasks.map { it.id }.toSet()) }
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Default.Today, contentDescription = null) },
+        title = { Text("Bring these back to Today?") },
+        text = {
+            Column {
+                Text(
+                    "Today starts empty each day. These were in Today and aren't done yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(Modifier.heightIn(max = 320.dp)) {
+                    items(tasks, key = { it.id }) { task ->
+                        val on = task.id in chosen
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .toggleable(value = on, role = Role.Checkbox, onValueChange = {
+                                    chosen = if (it) chosen + task.id else chosen - task.id
+                                }),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(checked = on, onCheckedChange = null)
+                            Spacer(Modifier.width(12.dp))
+                            Text(task.title, style = MaterialTheme.typography.bodyLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onAdd(chosen) }, enabled = chosen.isNotEmpty()) { Text("Add to Today") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Not now") } },
+    )
 }
 
 @Composable

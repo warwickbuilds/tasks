@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Gavel
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Today
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TaskAlt
@@ -82,6 +83,7 @@ fun SettingsScreen(onBack: () -> Unit, onManageTags: () -> Unit) {
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     val wallpaper by app.settings.wallpaperColours.collectAsStateWithLifecycle()
+    val askBringBack by app.settings.askToBringBack.collectAsStateWithLifecycle()
     var checking by remember { mutableStateOf(false) }
     var update by remember { mutableStateOf<UpdateChecker.Result?>(null) }
     val version = UpdateChecker.installedVersion
@@ -140,6 +142,15 @@ fun SettingsScreen(onBack: () -> Unit, onManageTags: () -> Unit) {
         ) {
             Group("Organise") {
                 SettingRow(Icons.AutoMirrored.Filled.Label, "Tags", "Add, rename, recolour and reorder", onClick = onManageTags)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                SettingRow(
+                    Icons.Default.Today,
+                    "Offer yesterday's unfinished tasks",
+                    "Today starts empty each day. On the first open, ask to bring back what wasn't done",
+                    right = { Switch(checked = askBringBack, onCheckedChange = null) },
+                    role = Role.Switch,
+                    onClick = { app.settings.setAskToBringBack(!askBringBack) },
+                )
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     SettingRow(
