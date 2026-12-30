@@ -216,7 +216,7 @@ No Google Play services, Firebase or proprietary libraries, so the same build wo
 
 ## Status
 
-Version **0.6.0**: Today starts empty each day, ticked tasks stay struck through on the widget until the day ends, the widget opens All, a one-tap Today button on every task, and a morning offer to bring back yesterday's unfinished tasks. 0.5.1 let you tap a task's title or description to start editing it. 0.5.0 made the editor save as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
+Version **0.6.1**: line breaks in a description now show exactly where you typed them. 0.6.0: Today starts empty each day, ticked tasks stay struck through on the widget until the day ends, the widget opens All, a one-tap Today button on every task, and a morning offer to bring back yesterday's unfinished tasks. 0.5.1 let you tap a task's title or description to start editing it. 0.5.0 made the editor save as you type, with no Save button. Before that, 0.4.0 brought swipe gestures, tag chips that wrap so every tag is visible, and the Task widget fix. Everything in phase 1 of the plan, plus `#tag` typing, Clear Today and swiping between groups from phase 2, and a single-task widget.
 
 | Area | State |
 | --- | --- |
@@ -227,6 +227,7 @@ Version **0.6.0**: Today starts empty each day, ticked tasks stay struck through
 | Editor saves on its own as you type, no Save button | Done (PR #7) |
 | Tap a task's title or description to edit it | Done (PR #8) |
 | Today starts empty each day; ticked tasks stay on the widget until the day ends; widget opens All; one-tap Today button; offer to bring back yesterday's unfinished tasks | Done (PR #9) |
+| Descriptions keep new lines and blank lines as typed | Done (PR #10) |
 | Today widget with tick-to-complete and quick add | Done (PR #1) |
 | Task widget showing one task's full description | Done (PR #2) |
 | JSON export and import | Done (PR #1) |
@@ -242,12 +243,12 @@ Version **0.6.0**: Today starts empty each day, ticked tasks stay struck through
 | --- | --- |
 | Task list | Compact group chips (All, Due, Today, your tags, **+** to add a tag) that wrap onto extra lines so every tag is visible at once, no sideways scrolling; swipe between groups; newest first (Due: soonest first); pinned card on top with its description; collapsed Done section with **Delete done** (asks first); tap to open, long-press for Pin, Tags and Delete; tick box to complete with Undo; a **Today button** (calendar icon) on each open task outside Today adds it to Today, or takes it out, in one tap with Undo; **swipe right** to add to Today (or remove from Today if it's tagged Today) with Undo; **swipe left** to delete with Undo (done tasks swipe left only; the pinned card doesn't swipe). Screen readers get Add to Today and Delete as actions |
 | Quick add | Bottom sheet, Enter adds and stays open; `#tag` parsing with a live preview of the tags it'll get; the current group's tag is added; **Add details** opens the full editor |
-| Task view | Title, due date, tags, rendered Markdown with tickable checklists, Mark done, pin, edit, delete. Tap the title or description to go straight into the editor with the cursor there (ticking a checklist item still just ticks it) |
+| Task view | Title, due date, tags, rendered Markdown with tickable checklists, new lines and blank lines kept as typed, Mark done, pin, edit, delete. Tap the title or description to go straight into the editor with the cursor there (ticking a checklist item still just ticks it) |
 | Editor | Full-screen, kept clear of the status bar, gesture bar and keyboard. Title (also takes `#tags`), Write/Preview, toolbar (heading, bold, italic, checklist, bullets, link, code), Enter continues lists, due date picker, pin, tag picker with new tags. **Saves on its own** like a notes app: a moment after you stop typing, when you switch apps, and when you go back. No Save button; back or the arrow just leaves. `#tags` typed in the title are applied when you leave. A new task left with no title takes the first line of its description; one left empty isn't kept. Widgets refresh after each save |
 | Tags | Starter set: Today, Movies to watch, Books to read, TV shows, Projects. Add, rename, recolour (8 colours), reorder, delete. Today can't be renamed or deleted |
 | Today | Tagged Today, or open and due today or earlier. **Starts empty each day**: the first time the app or widget wakes on a new day (or a quiet alarm just after midnight), the Today tag comes off every task. Tasks due today or overdue still show. The first open of the day then offers the tasks left unfinished in Today, all ticked, to **Add to Today** or **Not now** (Settings can turn the offer off). Clear Today (long-press its chip) removes the tag from every task any time |
 | Today widget | Glance widget, resizable scrolling list of Today with the pinned task first, one compact line per task (no tag or "Pinned" label; only an overdue date shows, in red); tick to complete, and a ticked task stays in place, struck through, until the day ends (tick it again to undo); tap a task to open it; tap the header or empty space to open the app on **All**, newest first; **+** adds to Today. Refreshes on every change, hourly, and just after midnight, when it empties for the new day |
-| Task widget | One task's title and full description, drawn from Markdown as blocks (headings, paragraphs, bullets, numbers, quotes, code, rules; a line is bold, italic or struck through only when all of it is). Checklist items tick right on the widget. Tap to open the task. Picks its task when added: **Pinned task** (default, follows whatever is pinned) or any open task. Reconfigure by long-pressing it (Android 12+), or tap it when its task is gone or nothing is pinned. Each widget keeps its own choice |
+| Task widget | One task's title and full description, drawn from Markdown as blocks (headings, paragraphs, bullets, numbers, quotes, code, rules, with new lines kept as typed; a line is bold, italic or struck through only when all of it is). Checklist items tick right on the widget. Tap to open the task. Picks its task when added: **Pinned task** (default, follows whatever is pinned) or any open task. Reconfigure by long-pressing it (Android 12+), or tap it when its task is gone or nothing is pinned. Each widget keeps its own choice |
 | Settings | Tags, Offer yesterday's unfinished tasks (on by default), Match wallpaper colours (Android 12+), Export and Import JSON, manual update check, About with links |
 
 **Defaults picked for open questions** (easy to change):
@@ -264,6 +265,7 @@ Version **0.6.0**: Today starts empty each day, ticked tasks stay struck through
 
 | Version | Date | PR | Changes |
 | --- | --- | --- | --- |
+| 0.6.1 | 2026-12-30 | #10 | Fix: a task's description keeps the new lines you typed, instead of joining plain lines into one paragraph. Extra blank lines are kept too. Applies to the task view, the editor's Preview, the pinned card (new lines only) and the Task widget. The bar beside a quote now runs its full height |
 | 0.6.0 | 2026-12-04 | #9 | Today starts empty each day: at the first open (or widget refresh, or a quiet alarm just after midnight) on a new day the Today tag comes off every task. Ticked tasks stay on the Today widget, struck through, until the day ends; tick again to undo. Tapping the widget's header or empty space opens **All**, newest first. A one-tap Today button on every open task outside Today. The first open of a new day offers yesterday's unfinished Today tasks back, each ticked, with a Settings switch to turn the offer off |
 | 0.5.1 | 2026-11-30 | #8 | Tap a task's title or description to go straight into editing it, with the cursor at the end of what you tapped, like a notes app. Ticking a checklist item on the task still just ticks it. The edit button still works |
 | 0.5.0 | 2026-11-30 | #7 | The task editor saves on its own, like Google Keep: a moment after you stop typing, when you switch apps and when you go back. The Save button and the "Discard changes?" check are gone, and the close button is now a back arrow. `#tags` typed in the title are applied when you leave the editor (not mid-word). A new task with only a description gets its first line as the title; an emptied new task isn't kept. Each save refreshes the widgets, and the Task widget stays on its task |
@@ -318,7 +320,7 @@ Two Gradle modules:
   - `Model.kt`: `Task`, `Tag`, the starter tags (`today` has a fixed id).
   - `Grouping.kt`: the groups (All, Due, one per tag), which tasks belong where, sort order, and what the widget lists.
   - `QuickAdd.kt`: reads `#tags` out of a typed title.
-  - `Markdown.kt`: commonmark-java turns a description into simple blocks (headings, paragraphs, list and checklist items with their source line, quotes, code) that Compose draws; also checklist ticking and one-line previews.
+  - `Markdown.kt`: commonmark-java turns a description into simple blocks (headings, paragraphs, list and checklist items with their source line, quotes, code, extra blank lines) that Compose draws. Unlike standard Markdown, a single new line stays a new line; also checklist ticking and one-line previews.
   - `MarkdownEditing.kt`: the editor toolbar and list continuation, as pure text functions.
   - `DueLabel.kt`: "Today", "Tomorrow", "Sat", "28 Nov".
   - `Backup.kt`: the JSON backup format and the merge used by import.

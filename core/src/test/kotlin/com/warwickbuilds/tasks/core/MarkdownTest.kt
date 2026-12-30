@@ -55,7 +55,26 @@ class MarkdownTest {
         assertEquals(MdBlock.Marker.Check(true), toggled.marker)
     }
 
+    @Test fun keepsNewLinesInText() {
+        val para = Markdown.parse("Water - **big**\nATM - only BTC\nCard").single() as MdBlock.Paragraph
+        assertEquals("Water - big\nATM - only BTC\nCard", para.spans.plainText())
+        val quote = Markdown.parse("> one\n> two").single() as MdBlock.Quote
+        assertEquals("one\ntwo", quote.spans.plainText())
+        val items = Markdown.parse("- one\n  more\n\n  again\n- two").map { (it as MdBlock.Item).spans.plainText() }
+        assertEquals(listOf("one\nmore\nagain", "two"), items)
+    }
+
+    @Test fun keepsExtraBlankLines() {
+        assertEquals(2, Markdown.parse("a\n\nb").size)
+        assertEquals(MdBlock.Blank(2), Markdown.parse("a\n\n\n\nb")[1])
+        val list = Markdown.parse("- a\n- b\n\n\nText\n# Head\nMore")
+        assertEquals(MdBlock.Blank(1), list[2])
+        assertEquals(1, list.count { it is MdBlock.Blank })
+        assertEquals("a · b", Markdown.preview("a\n\n\n\nb"))
+    }
+
     @Test fun previewIsOneLine() {
+        assertEquals("one two", Markdown.preview("one\ntwo"))
         assertEquals("Washer kit is in the garage", Markdown.preview("Washer kit is in the **garage**"))
         assertEquals("A · B · C", Markdown.preview("# A\n\n- B\n- [ ] C"))
         assertEquals("", Markdown.preview("   "))

@@ -193,6 +193,7 @@ private fun Block(task: Task, block: MdBlock, open: Action) {
         MdBlock.Rule -> Box(GlanceModifier.fillMaxWidth().padding(vertical = 6.dp)) {
             Box(GlanceModifier.fillMaxWidth().height(1.dp).background(GlanceTheme.colors.outline)) {}
         }
+        is MdBlock.Blank -> Spacer(GlanceModifier.height((block.lines * 16).dp))
         is MdBlock.Item -> Item(task, block, open)
     }
 }
