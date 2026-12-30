@@ -45,6 +45,9 @@ sealed interface MdBlock {
     data class Code(val text: String) : MdBlock
     data object Rule : MdBlock
 
+    /** Extra blank lines typed between two blocks. The first blank line is the normal gap, so it isn't counted. */
+    data class Blank(val lines: Int) : MdBlock
+
     /** A list item. [line] is the 0-based source line, used to tick a checklist item. */
     data class Item(
         val spans: List<MdSpan>,
@@ -62,6 +65,10 @@ sealed interface MdBlock {
 
 fun List<MdSpan>.plainText(): String = joinToString("") { it.text }
 
+/**
+ * Descriptions are read like notes: every new line and blank line shows as typed,
+ * where standard Markdown would join lines into one paragraph.
+ */
 object Markdown {
     private val parser: Parser = Parser.builder()
         .extensions(listOf(TaskListItemsExtension.create(), StrikethroughExtension.create()))
@@ -72,8 +79,16 @@ object Markdown {
         if (markdown.isBlank()) return emptyList()
         val out = mutableListOf<MdBlock>()
         var node = parser.parse(markdown).firstChild
+        var lastLine: Int? = null
         while (node != null) {
+            val lines = node.sourceSpans.map { it.lineIndex }
+            val previous = lastLine
+            if (previous != null && lines.isNotEmpty()) {
+                val extra = lines.first() - previous - 2
+                if (extra > 0) out += MdBlock.Blank(extra)
+            }
             block(node, depth = 0, out = out)
+            if (lines.isNotEmpty()) lastLine = lines.last()
             node = node.next
         }
         return out
@@ -119,7 +134,7 @@ object Markdown {
                 is TaskListItemMarker -> Unit
                 is BulletList, is OrderedList -> nested += child
                 else -> {
-                    if (spans.isNotEmpty()) spans += MdSpan(" ")
+                    if (spans.isNotEmpty()) spans += MdSpan("\n")
                     spans += inlines(child)
                 }
             }
@@ -134,8 +149,7 @@ object Markdown {
             when (n) {
                 is Text -> spans += style.copy(text = n.literal)
                 is Code -> spans += style.copy(text = n.literal, code = true)
-                is SoftLineBreak -> spans += style.copy(text = " ")
-                is HardLineBreak -> spans += style.copy(text = "\n")
+                is SoftLineBreak, is HardLineBreak -> spans += style.copy(text = "\n")
                 is HtmlInline -> spans += style.copy(text = n.literal)
                 is Emphasis -> children(n).forEach { walk(it, style.copy(italic = true)) }
                 is StrongEmphasis -> children(n).forEach { walk(it, style.copy(bold = true)) }
@@ -195,7 +209,7 @@ object Markdown {
                 is MdBlock.Quote -> block.spans.plainText()
                 is MdBlock.Item -> block.spans.plainText()
                 is MdBlock.Code -> block.text
-                MdBlock.Rule -> null
+                MdBlock.Rule, is MdBlock.Blank -> null
             }?.replace('\n', ' ')?.trim()?.takeIf { it.isNotEmpty() }
         }.joinToString(" · ")
         return if (text.length > maxLength) text.take(maxLength - 1).trimEnd() + "…" else text

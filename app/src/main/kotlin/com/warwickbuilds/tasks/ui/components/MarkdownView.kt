@@ -6,7 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -59,7 +62,10 @@ fun MarkdownView(
     accent: Color = MaterialTheme.colorScheme.primary,
     compact: Boolean = false,
 ) {
-    val blocks = remember(markdown) { Markdown.parse(markdown) }
+    val blocks = remember(markdown, compact) {
+        // Compact previews skip extra blank lines, so they don't use up maxBlocks.
+        Markdown.parse(markdown).filterNot { compact && it is MdBlock.Blank }
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 8.dp)) {
         blocks.take(maxBlocks).forEach { block -> Block(block, onToggle, color, accent, compact) }
     }
@@ -81,11 +87,11 @@ private fun Block(block: MdBlock, onToggle: ((Int) -> Unit)?, color: Color, acce
             modifier = Modifier.padding(top = if (compact) 0.dp else 6.dp),
         )
         is MdBlock.Paragraph -> Text(spans(block.spans, accent), style = body, color = color)
-        is MdBlock.Quote -> Row {
+        is MdBlock.Quote -> Row(Modifier.height(IntrinsicSize.Min)) {
             Box(
                 Modifier
                     .width(3.dp)
-                    .height(20.dp)
+                    .fillMaxHeight()
                     .background(MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
             )
             Text(
@@ -105,6 +111,7 @@ private fun Block(block: MdBlock, onToggle: ((Int) -> Unit)?, color: Color, acce
                 .padding(12.dp),
         )
         MdBlock.Rule -> HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        is MdBlock.Blank -> Spacer(Modifier.height((block.lines * 20).dp))
         is MdBlock.Item -> ListItemRow(block, onToggle, color, accent, body)
     }
 }

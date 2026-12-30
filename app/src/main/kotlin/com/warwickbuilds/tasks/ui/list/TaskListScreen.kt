@@ -80,6 +80,7 @@ import com.warwickbuilds.tasks.core.DayRollover
 import com.warwickbuilds.tasks.core.Group
 import com.warwickbuilds.tasks.core.Grouping
 import com.warwickbuilds.tasks.core.Markdown
+import com.warwickbuilds.tasks.core.MdBlock
 import com.warwickbuilds.tasks.core.StarterTags
 import com.warwickbuilds.tasks.core.Tag
 import com.warwickbuilds.tasks.core.Task
@@ -636,7 +637,7 @@ private fun PinnedCard(
     onToggleCheck: (Task, Int) -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val blocks = remember(task.description) { Markdown.parse(task.description).size }
+    val blocks = remember(task.description) { Markdown.parse(task.description).count { it !is MdBlock.Blank } }
     Column(
         Modifier
             .fillMaxWidth()
